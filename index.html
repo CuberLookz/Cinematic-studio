@@ -1,70 +1,573 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cinematic Studio V3 — Hybrid Video & Animation Studio</title>
-<style>
-:root{--bg:#090c12;--panel:#121824;--panel2:#182131;--line:#2a3548;--txt:#eef2fa;--muted:#93a0b5;--violet:#8d7cff;--cyan:#47d2c1;--red:#ff7185}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px Inter,system-ui,Arial,sans-serif}button,input,select{font:inherit}button{border:1px solid var(--line);background:#202b3d;color:var(--txt);padding:8px 11px;border-radius:8px;cursor:pointer}button:hover{border-color:var(--violet)}button.primary{background:var(--violet);border-color:var(--violet);color:#fff;font-weight:700}button.good{background:#176f68;border-color:#176f68}button:disabled{opacity:.45;cursor:not-allowed}
-header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#101620;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:4}.logo{font-weight:850;letter-spacing:.7px}.logo i{color:var(--violet);font-style:normal}.actions{display:flex;gap:7px;align-items:center}.status{font-size:11px;color:var(--muted)}
-.app{display:grid;grid-template-columns:270px minmax(340px,1fr) 270px;gap:10px;padding:10px;max-width:1800px;margin:auto}.col{display:flex;flex-direction:column;gap:10px;min-width:0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}.ph{padding:11px 13px;border-bottom:1px solid var(--line);font-weight:750;display:flex;align-items:center;justify-content:space-between}.pb{padding:12px}.muted{color:var(--muted)}.tiny{font-size:11px;color:var(--muted)}.eyebrow{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin:0 0 8px}
-.drop{border:1px dashed #58627b;border-radius:10px;padding:18px 9px;text-align:center;background:#0e1420;color:var(--muted)}.drop b{display:block;color:var(--txt);margin-bottom:5px}.drop.over{border-color:var(--violet);background:#201d35}.assetlist{display:flex;flex-direction:column;gap:6px;max-height:330px;overflow:auto;margin-top:10px}.asset{display:flex;align-items:center;gap:8px;padding:7px;border:1px solid var(--line);border-radius:8px;background:#171f2d}.thumb{width:48px;height:39px;border-radius:5px;background:#29354a;object-fit:cover;display:grid;place-items:center;flex:none;font-size:11px}.assetmeta{min-width:0;flex:1}.assetmeta b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.assetmeta span{font-size:10px;color:var(--muted)}.asset button{padding:5px 8px}
-.previewbox{padding:12px}.previewtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}.previewtop select{max-width:150px}.previewwrap{background:#020407;min-height:230px;border-radius:9px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}canvas{display:block;max-width:100%;max-height:55vh;object-fit:contain}.empty{position:absolute;text-align:center;color:#76839b;pointer-events:none}.transport{display:flex;align-items:center;justify-content:center;gap:8px;padding-top:10px}.tc{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-select,input[type=text],input[type=number]{width:100%;background:#0d1420;color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:8px}label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.field{margin-bottom:10px}.row{display:flex;gap:7px}.row>*{flex:1;min-width:0}
-.timeline{padding:12px}.timelinehead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}.timeline-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.timeline-tools label{margin:0;white-space:nowrap}.timeline-tools input{width:105px}.timeline-scroll{overflow-x:auto;overflow-y:hidden;max-width:100%;background:#0a1019;border:1px solid var(--line);border-radius:9px;overscroll-behavior-x:contain;touch-action:pan-x pan-y}.timeline-content{position:relative;min-height:178px;width:max-content;min-width:100%;padding-bottom:7px}.ruler-row,.track{display:grid;grid-template-columns:66px auto;gap:0}.ruler-label,.trackname{font-size:10px;color:var(--muted);padding:7px 6px;border-right:1px solid var(--line);background:#111a27}.time-ruler{height:29px;position:relative;background:#101927;cursor crosshair;cursor:crosshair;touch-action:pan-y;user-select:none}.tick{position:absolute;top:0;height:100%;border-left:1px solid #36445a;padding:3px 0 0 4px;color:#9ba9bf;font-size:9px;white-space:nowrap;pointer-events:none}.tick.minor{border-color:#273346}.tracks{display:flex;flex-direction:column;gap:6px;padding-top:6px}.track{min-height:54px}.trackname{padding-top:9px}.lane{position:relative;height:54px;min-height:54px;overflow:hidden;background-color:#0c121c;background-image:linear-gradient(to right,rgba(110,130,160,.10) 1px,transparent 1px);background-size:80px 100%;border:1px solid var(--line);border-radius:6px}.clip{position:absolute;top:4px;height:44px;min-width:24px;border:1px solid #596a89;background:#26344b;border-radius:6px;padding:4px 10px;cursor:grab;overflow:hidden;touch-action:pan-y;user-select:none}.clip.active{border:2px solid var(--violet);padding:3px 9px;background:#30294d;box-shadow:0 0 0 1px #8d7cff33}.clip b{font-size:10px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}.clip span{font-size:9px;color:#c2cce0;white-space:nowrap;pointer-events:none}.clip-thumb{position:absolute;inset:0;opacity:.22;pointer-events:none}.clip-thumb img{height:100%;width:100%;object-fit:cover}.clip-label{position:relative;z-index:1;text-shadow:0 1px 3px #000}.trim-handle{position:absolute;top:0;bottom:0;width:10px;background:#a99cff;opacity:.9;z-index:3;cursor:ew-resize;touch-action:none}.trim-handle.left{left:0;border-radius:5px 0 0 5px}.trim-handle.right{right:0;border-radius:0 5px 5px 0}.playhead-line{position:absolute;z-index:5;top:29px;bottom:6px;width:2px;background:#ff657d;pointer-events:none;box-shadow:0 0 5px #ff657d99}.playhead-head{position:absolute;top:22px;width:12px;height:12px;background:#ff657d;transform:translateX(-5px) rotate(45deg);z-index:6;cursor:ew-resize;touch-action:none;border-radius:2px}.audioclip{position:absolute;inset:3px auto 3px 0;width:100%;border:1px dashed #3b7b78;color:#9de1d8;padding:10px;border-radius:6px;font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.timeline-hint{margin:8px 0 0;font-size:10px;color:var(--muted)}
-.propgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.checkrow{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px;margin:8px 0}.checkrow input{width:auto}
-.note{font-size:11px;color:#b4bfd1;line-height:1.5;background:#171d2b;border:1px solid #303b50;padding:9px;border-radius:8px}.progress{height:6px;background:#283143;border-radius:9px;overflow:hidden;margin-top:9px;display:none}.progress div{height:100%;width:0;background:var(--cyan)}.log{font-size:10px;color:var(--muted);max-height:70px;overflow:auto;white-space:pre-wrap;margin-top:7px}
-.tabs{display:flex;gap:5px;flex-wrap:wrap}.tabs button{font-size:11px;padding:7px}.tabs button.active{background:#302a50;border-color:var(--violet)}
-footer{padding:8px 13px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
-@media(max-width:1100px){.app{grid-template-columns:230px minmax(300px,1fr)}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}}
-@media(max-width:720px){header{padding:0 8px}.actions .status{display:none}.actions button:not(.primary){display:none}.app{display:flex;flex-direction:column;padding:7px}.center{order:1}.left{order:2}.right{order:3;display:flex}.previewwrap{min-height:190px}canvas{max-height:40vh}.track{grid-template-columns:48px minmax(0,1fr)}}
-</style></head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cinematic Studio V3 — Local-First Video &amp; Motion Editor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111317'/%3E%3Cpath d='M32 10 52 32 32 54 12 32Z' fill='none' stroke='%23e5a23c' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23e5a23c'/%3E%3C/svg%3E">
+  <meta name="description" content="Cinematic Studio V3 is a fast, private, local-first browser video editor with a precision multitrack timeline, eased Ken Burns motion, transitions, color grading, captions, audio waveforms, and in-browser MP4/WebM export via FFmpeg.wasm.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
 <body>
-<header><div class="logo">◈ CINEMATIC <i>STUDIO V3</i> <span class="tiny">/ HYBRID LOCAL EDITOR</span></div><div class="actions"><span class="status" id="status">Ready • Local session</span><button id="newBtn">New</button><button id="saveBtn">Save project</button><button class="primary" id="exportBtn">Render MP4</button></div></header>
-<main class="app">
-<aside class="col left">
-<section class="panel"><div class="ph">Media Library <span class="tiny" id="assetCount">0 items</span></div><div class="pb">
-<div class="drop" id="drop"><b>Import media</b>Images • Videos • Audio<br><span class="tiny">Drag files here or browse device</span><p style="margin:10px 0 0"><button class="primary" id="browse">＋ Choose files</button></p></div>
-<input hidden id="files" type="file" multiple accept="image/*,video/*,audio/*">
-<div class="assetlist" id="assets"></div>
-<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-<p class="eyebrow">Audio tracks</p><div class="row"><button id="voiceBtn">＋ Voice-over</button><button id="musicBtn">＋ Music</button></div><input hidden id="voiceFile" type="file" accept="audio/*"><input hidden id="musicFile" type="file" accept="audio/*"><p class="tiny" id="audioInfo">No audio tracks loaded.</p>
-</div></section>
-<section class="panel"><div class="ph">Project workflow</div><div class="pb"><div class="note">Import media → Add clips to timeline → Adjust trim and motion → Add narration/music → Preview → Render MP4.</div></div></section>
-</aside>
-<section class="col center">
-<section class="panel previewbox"><div class="previewtop"><b>Program Monitor</b><div class="row" style="max-width:310px"><select id="ratio"><option value="16:9">16:9 Landscape</option><option value="9:16">9:16 Reels</option><option value="1:1">1:1 Square</option></select><select id="size"><option value="1280x720">720p</option><option selected value="1920x1080">1080p</option><option value="2560x1440">2K</option><option value="3840x2160">4K</option></select></div></div>
-<div class="previewwrap"><canvas id="screen" width="960" height="540"></canvas><div class="empty" id="empty">Import media and add a clip to start<br><span class="tiny">Preview is rendered locally in your browser</span></div></div>
-<div class="transport"><button id="back">|◀</button><button class="primary" id="play">▶ Play</button><button id="forward">▶|</button><span class="tc" id="clock">00:00 / 00:00</span></div></section>
-<section class="panel timeline"><div class="timelinehead"><b>Precision Multitrack Timeline</b><div class="timeline-tools"><button id="zoomOut" aria-label="Zoom out">−</button><label for="timelineZoom">Zoom</label><input id="timelineZoom" type="range" min="24" max="180" step="4" value="80"><button id="zoomIn" aria-label="Zoom in">＋</button><button id="fitTimeline">Fit</button><button id="addClip">＋ Add selected</button><button id="split">✂ Split</button></div></div>
-<div class="timeline-scroll" id="timelineScroll"><div class="timeline-content" id="timelineContent">
-<div class="ruler-row"><div class="ruler-label">TIME</div><div class="time-ruler" id="timeRuler"></div></div>
-<div class="tracks"><div class="track"><div class="trackname">VIDEO</div><div class="lane" id="videoLane"><span class="tiny">Video clips appear here</span></div></div><div class="track"><div class="trackname">VOICE</div><div class="lane"><div class="audioclip" id="voiceLane">Voice-over track — empty</div></div></div><div class="track"><div class="trackname">MUSIC</div><div class="lane"><div class="audioclip" id="musicLane">Music track — empty</div></div></div></div>
-<div class="playhead-line" id="playheadLine"></div><div class="playhead-head" id="playheadHead" title="Drag to seek"></div>
-</div></div>
-<p class="timeline-hint">Drag the red playhead on the ruler to seek • Drag clip edges to trim • Drag clips to reorder • Use Zoom or Fit to adjust the timeline scale.</p></section>
-<section class="panel"><div class="ph">Animation & Motion Engine <span class="tiny">2D / 2.5D controls</span></div><div class="pb"><div class="tabs" id="motionTabs"><button class="active" data-motion="none">Static</button><button data-motion="zoom-in">Slow Zoom In</button><button data-motion="zoom-out">Slow Zoom Out</button><button data-motion="pan-left">Pan Left</button><button data-motion="pan-right">Pan Right</button><button data-motion="dolly">Dramatic Dolly</button><button data-motion="parallax">Parallax feel</button></div><p class="tiny" style="margin:9px 0 0">This motion layer is applied to imported image/video scenes. Dedicated Three.js 3D sets and character rigging are planned as the next engine module.</p></div></section>
-</section>
-<aside class="col right">
-<section class="panel"><div class="ph">Clip Inspector</div><div class="pb">
-<div class="field"><label>Clip name</label><input id="clipName" type="text" placeholder="Select a clip"></div>
-<div class="propgrid"><div class="field"><label>In point (sec)</label><input id="trimIn" type="number" min="0" step=".1" value="0"></div><div class="field"><label>Out point (sec)</label><input id="trimOut" type="number" min=".1" step=".1" value="5"></div></div>
-<div class="field"><label>Transition into clip</label><select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="dissolve">Cross fade style</option></select></div>
-<div class="field"><label>Text / subtitle overlay</label><input id="caption" type="text" placeholder="Enter scene caption"></div>
-<div class="propgrid"><div class="field"><label>Text position</label><select id="textPos"><option value="bottom">Bottom</option><option value="center">Center</option><option value="top">Top</option></select></div><div class="field"><label>Text size</label><input id="textSize" type="number" value="34" min="14" max="90"></div></div>
-<div class="field"><label>Clip volume</label><input id="volume" type="number" min="0" max="2" step=".1" value="1"></div>
-<div class="row"><button class="primary" id="apply">Apply</button><button id="leftBtn">←</button><button id="rightBtn">→</button><button class="danger" id="remove">Delete</button></div>
-</div></section>
-<section class="panel"><div class="ph">Render Settings</div><div class="pb">
-<div class="propgrid"><div class="field"><label>Frame rate</label><select id="fps"><option>24</option><option selected>30</option><option>60</option></select></div><div class="field"><label>Quality</label><select id="quality"><option value="5M">Standard</option><option selected value="8M">High</option><option value="14M">Very high</option></select></div></div>
-<div class="field"><label>Media fit</label><select id="fit"><option value="cover">Fill frame / crop</option><option value="contain">Fit inside</option></select></div>
-<div class="field"><label>Export container</label><select id="container"><option value="mp4">MP4 (H.264 + AAC)</option><option value="webm">WebM</option></select></div>
-<div class="note"><b>MP4 engine:</b> Render a local WebM master, then encode it to MP4 using FFmpeg.wasm. The FFmpeg engine is loaded on demand (about 31 MB). Your media is processed in-browser, not uploaded.</div>
-<div class="progress" id="progress"><div id="bar"></div></div><p class="tiny" id="renderStatus">Renderer idle.</p><div class="log" id="log"></div>
-<button class="good" id="loadFFmpeg" style="width:100%;margin-top:7px">Load MP4 rendering engine</button>
-</div></section>
-<section class="panel"><div class="ph">Project / 3D Engine Notes</div><div class="pb"><div class="note">Project save exports a JSON edit decision list. Original media is not embedded in that JSON; re-import the same media when reopening. The full Oka Chinna Deepam 3D village and rigged-character module is a separate upcoming layer, not yet part of this prototype.</div></div></section>
-</aside>
-</main>
-<footer>Local-first editor • Media remains on your device • MP4 requires FFmpeg engine download on first use • Keep this tab open while rendering</footer>
-<script type="module" src="./src/main.js"></script></body></html>
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◈</span>
+        <h1 class="brand-title">Cinematic Studio</h1>
+        <span class="brand-ver">V3</span>
+      </div>
+      <span class="divider-v" aria-hidden="true"></span>
+      <input id="projectName" class="project-name-input" type="text" value="Untitled Film" aria-label="Project name" spellcheck="false" title="Click to rename project">
+      <div class="status-badge" id="statusBadge" aria-live="polite">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="status">Local session</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="btn-group" role="group" aria-label="History">
+        <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+        <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
+      </div>
+      <button id="shortcutsBtn" class="ghost-btn" title="Keyboard shortcuts &amp; studio notes (?)" aria-label="Shortcuts and notes">? <span class="hide-sm">Help</span></button>
+      <button id="newBtn" class="ghost-btn hide-sm" title="Start a new project">New</button>
+      <button id="openBtn" class="ghost-btn" title="Open saved project JSON">Open</button>
+      <button id="saveBtn" class="ghost-btn" title="Save project JSON (EDL)">Save</button>
+      <button id="exportBtn" class="btn-primary">Export</button>
+      <input hidden id="projectFile" type="file" accept=".json,application/json">
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <!-- LEFT: MEDIA LIBRARY & AUDIO -->
+    <aside class="panel panel-left" aria-label="Media Library">
+      <div class="panel-head">
+        <h2>Media Library</h2>
+        <span class="meta-count" id="assetCount">0 items</span>
+      </div>
+
+      <div class="panel-scroll">
+        <div class="dropzone" id="drop" tabindex="0" role="button" aria-label="Import media files">
+          <div class="dropzone-icon" aria-hidden="true">＋</div>
+          <strong>Drop media here</strong>
+          <span class="tiny">Video · Images · Audio</span>
+          <div class="dropzone-actions">
+            <button id="browse" class="btn-secondary btn-sm" type="button">Choose files</button>
+            <button id="demoBtn" class="btn-ghost-amber btn-sm" type="button">Try demo</button>
+          </div>
+        </div>
+        <input hidden id="files" type="file" multiple accept="image/*,video/*,audio/*,.mkv,.mov,.m4a,.flac,.webp,.avif">
+
+        <div id="relinkBanner" class="relink-banner" hidden>
+          <div>
+            <strong>Project loaded</strong>
+            <span id="relinkText" class="tiny">Re-import matching media files to restore preview.</span>
+          </div>
+          <button id="relinkDismiss" class="icon-btn" aria-label="Dismiss">×</button>
+        </div>
+
+        <div class="asset-list" id="assets" role="list"></div>
+
+        <div class="section-sep"></div>
+
+        <div class="audio-section">
+          <div class="section-head">
+            <h3>Audio Tracks</h3>
+          </div>
+
+          <!-- Voice-over control card -->
+          <div class="audio-card" id="voiceCard">
+            <div class="audio-card-top">
+              <span class="track-pill pill-voice">VOICE</span>
+              <div class="spacer"></div>
+              <button id="voiceBtn" class="btn-secondary btn-xs" type="button">Load</button>
+              <button id="voiceMute" class="icon-btn btn-xs" title="Mute voice-over" aria-label="Mute voice-over" disabled>
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6H5l3.5-3v10L5 10H2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/></svg>
+              </button>
+              <button id="voiceClear" class="icon-btn btn-xs" title="Remove voice-over" aria-label="Remove voice-over" disabled>×</button>
+            </div>
+            <div class="audio-file-name" id="voiceName">Empty</div>
+            <div class="audio-card-controls" id="voiceControls" hidden>
+              <div class="slider-row">
+                <label for="voiceVol">Vol</label>
+                <input id="voiceVol" type="range" min="0" max="2" step="0.05" value="1">
+                <span class="mono-val" id="voiceVolVal">100%</span>
+              </div>
+              <div class="slider-row">
+                <label for="voiceOffset">Start</label>
+                <input id="voiceOffset" type="range" min="0" max="60" step="0.1" value="0">
+                <span class="mono-val" id="voiceOffsetVal">0.0s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Music control card -->
+          <div class="audio-card" id="musicCard">
+            <div class="audio-card-top">
+              <span class="track-pill pill-music">MUSIC</span>
+              <div class="spacer"></div>
+              <button id="musicBtn" class="btn-secondary btn-xs" type="button">Load</button>
+              <button id="musicMute" class="icon-btn btn-xs" title="Mute music" aria-label="Mute music" disabled>
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6H5l3.5-3v10L5 10H2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/></svg>
+              </button>
+              <button id="musicClear" class="icon-btn btn-xs" title="Remove music" aria-label="Remove music" disabled>×</button>
+            </div>
+            <div class="audio-file-name" id="musicName">Empty</div>
+            <div class="audio-card-controls" id="musicControls" hidden>
+              <div class="slider-row">
+                <label for="musicVol">Vol</label>
+                <input id="musicVol" type="range" min="0" max="1.5" step="0.05" value="0.55">
+                <span class="mono-val" id="musicVolVal">55%</span>
+              </div>
+              <div class="toggle-row">
+                <label class="chip-toggle"><input id="musicLoop" type="checkbox" checked> Loop</label>
+                <label class="chip-toggle"><input id="musicFade" type="checkbox" checked> Fade out</label>
+                <label class="chip-toggle" title="Automatically lower music volume during voice-over"><input id="musicDuck" type="checkbox" checked> Duck</label>
+              </div>
+            </div>
+          </div>
+
+          <input hidden id="voiceFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac">
+          <input hidden id="musicFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac">
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER: MONITOR + TIMELINE -->
+    <section class="center-col" aria-label="Program Monitor and Timeline">
+      <section class="panel monitor-panel">
+        <div class="monitor-top">
+          <div class="monitor-title">
+            <h2>Program Monitor</h2>
+            <span class="active-clip-badge" id="activeClipBadge">No clip</span>
+          </div>
+          <div class="monitor-controls">
+            <select id="ratio" aria-label="Aspect ratio" title="Canvas aspect ratio">
+              <option value="16:9">16:9 Landscape</option>
+              <option value="9:16">9:16 Vertical</option>
+              <option value="1:1">1:1 Square</option>
+              <option value="4:5">4:5 Portrait</option>
+              <option value="21:9">21:9 Ultrawide</option>
+            </select>
+            <button id="guidesBtn" class="icon-btn" title="Toggle rule-of-thirds &amp; title safe guides" aria-label="Toggle safe guides" aria-pressed="false">⊞</button>
+            <button id="snapFrameBtn" class="icon-btn" title="Save current frame as PNG still" aria-label="Save frame snapshot">◉</button>
+            <button id="fullscreenBtn" class="icon-btn" title="Fullscreen preview" aria-label="Fullscreen preview">⛶</button>
+          </div>
+        </div>
+
+        <div class="monitor-stage" id="monitorStage">
+          <canvas id="screen" width="960" height="540"></canvas>
+          <div class="monitor-empty" id="empty">
+            <div class="empty-aperture" aria-hidden="true">◈</div>
+            <p class="empty-heading">Ready to cut your film</p>
+            <p class="tiny">Import videos or images, or launch the built-in cinematic demo scene.</p>
+            <div class="empty-actions">
+              <button id="emptyBrowse" class="btn-secondary btn-sm" type="button">Import Media</button>
+              <button id="emptyDemo" class="btn-primary btn-sm" type="button">Load Demo Scene</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport">
+          <div class="transport-left">
+            <span class="tc-display"><strong id="clockNow">00:00.0</strong> <span class="tc-sep">/</span> <span id="clockTotal">00:00.0</span></span>
+          </div>
+          <div class="transport-center">
+            <button id="startBtn" class="icon-btn" title="Jump to start (Home)" aria-label="Jump to start">|◀</button>
+            <button id="back" class="icon-btn" title="Previous clip (Up/PageUp)" aria-label="Previous clip">◀</button>
+            <button id="play" class="play-btn" title="Play / Pause (Space)" aria-label="Play">▶</button>
+            <button id="forward" class="icon-btn" title="Next clip (Down/PageDown)" aria-label="Next clip">▶</button>
+            <button id="endBtn" class="icon-btn" title="Jump to end (End)" aria-label="Jump to end">▶|</button>
+          </div>
+          <div class="transport-right">
+            <span class="tiny mono" id="frameInfo">16:9</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRECISION MULTITRACK TIMELINE -->
+      <section class="panel timeline-panel" aria-label="Timeline">
+        <div class="timeline-head">
+          <div class="tl-tools-left">
+            <button id="addClip" class="btn-secondary btn-xs" title="Add latest visual media to timeline">＋ Add</button>
+            <button id="split" class="btn-secondary btn-xs" title="Split clip at playhead (S)">✂ Split</button>
+            <button id="duplicateBtn" class="btn-secondary btn-xs" title="Duplicate selected clip (D)">⧉ Duplicate</button>
+            <button id="remove" class="btn-secondary btn-xs danger-text" title="Delete selected clip (Delete)">Delete</button>
+            <span class="divider-v" aria-hidden="true"></span>
+            <label class="chip-toggle" title="Snap trim &amp; playhead to clip edges">
+              <input id="snapToggle" type="checkbox" checked> Snap
+            </label>
+          </div>
+
+          <div class="tl-tools-right">
+            <button id="zoomOut" class="icon-btn btn-xs" aria-label="Zoom out timeline">−</button>
+            <input id="timelineZoom" type="range" min="24" max="200" step="4" value="84" aria-label="Timeline zoom">
+            <button id="zoomIn" class="icon-btn btn-xs" aria-label="Zoom in timeline">＋</button>
+            <button id="fitTimeline" class="btn-secondary btn-xs" title="Fit timeline to window">Fit</button>
+          </div>
+        </div>
+
+        <div class="timeline-scroll" id="timelineScroll">
+          <div class="timeline-content" id="timelineContent">
+            <div class="ruler-row">
+              <div class="ruler-corner">TC</div>
+              <div class="time-ruler" id="timeRuler" role="slider" aria-label="Timeline scrubber"></div>
+            </div>
+
+            <div class="tracks">
+              <div class="track">
+                <div class="track-label"><span class="track-dot dot-video"></span>VIDEO</div>
+                <div class="lane" id="videoLane">
+                  <span class="lane-placeholder">Clips appear here — drag to reorder, drag edges to trim</span>
+                </div>
+              </div>
+              <div class="track track-audio">
+                <div class="track-label"><span class="track-dot dot-voice"></span>VOICE</div>
+                <div class="lane" id="voiceLaneTrack">
+                  <div class="audio-bar voice-bar empty" id="voiceLane">
+                    <canvas class="wave-canvas" id="voiceWave"></canvas>
+                    <span class="audio-bar-label" id="voiceLaneLabel">No voice-over</span>
+                  </div>
+                </div>
+              </div>
+              <div class="track track-audio">
+                <div class="track-label"><span class="track-dot dot-music"></span>MUSIC</div>
+                <div class="lane" id="musicLaneTrack">
+                  <div class="audio-bar music-bar empty" id="musicLane">
+                    <canvas class="wave-canvas" id="musicWave"></canvas>
+                    <span class="audio-bar-label" id="musicLaneLabel">No music track</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="playhead-line" id="playheadLine"></div>
+            <div class="playhead-head" id="playheadHead" title="Drag to scrub timeline"></div>
+            <div class="scrub-tooltip" id="scrubTooltip" hidden>00:00.0</div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- RIGHT: CONTEXT INSPECTOR -->
+    <aside class="panel panel-right" aria-label="Clip Inspector">
+      <div class="inspector-tabs" role="tablist">
+        <button class="insp-tab active" role="tab" aria-selected="true" data-tab="clip">Clip</button>
+        <button class="insp-tab" role="tab" aria-selected="false" data-tab="look">Look</button>
+        <button class="insp-tab" role="tab" aria-selected="false" data-tab="text">Text</button>
+      </div>
+
+      <div class="panel-scroll inspector-body" id="inspectorBody">
+        <div class="inspector-empty" id="inspectorEmpty">
+          <p class="muted">Select a clip on the timeline to adjust trim, motion, transitions, color grading, and titles.</p>
+        </div>
+
+        <div id="inspectorFields" hidden>
+          <!-- TAB: CLIP -->
+          <div class="tab-pane active" data-pane="clip">
+            <div class="field">
+              <label for="clipName">Clip label</label>
+              <input id="clipName" type="text" placeholder="Clip name">
+            </div>
+
+            <div class="prop-grid-3">
+              <div class="field">
+                <label for="trimIn">In (s)</label>
+                <input id="trimIn" type="number" min="0" step="0.1" value="0">
+              </div>
+              <div class="field">
+                <label for="trimOut">Out (s)</label>
+                <input id="trimOut" type="number" min="0.2" step="0.1" value="5">
+              </div>
+              <div class="field">
+                <label>Duration</label>
+                <div class="readout-box" id="clipDurReadout">5.0s</div>
+              </div>
+            </div>
+
+            <div class="prop-grid">
+              <div class="field">
+                <label for="clipSpeed">Speed</label>
+                <select id="clipSpeed">
+                  <option value="0.25">0.25× Slow</option>
+                  <option value="0.5">0.5× Half</option>
+                  <option value="0.75">0.75×</option>
+                  <option value="1" selected>1× Normal</option>
+                  <option value="1.25">1.25×</option>
+                  <option value="1.5">1.5×</option>
+                  <option value="2">2× Fast</option>
+                  <option value="4">4× Timelapse</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="volume">Volume <span class="mono-val inline" id="clipVolVal">100%</span></label>
+                <input id="volume" type="range" min="0" max="2" step="0.05" value="1">
+              </div>
+            </div>
+
+            <div class="section-sep"></div>
+
+            <div class="field">
+              <label>Camera Motion <span class="tiny">(eased 2.5D)</span></label>
+              <div class="preset-grid" id="motionTabs"></div>
+            </div>
+
+            <div class="section-sep"></div>
+
+            <div class="field">
+              <label for="transition">Transition into clip</label>
+              <select id="transition"></select>
+            </div>
+            <div class="slider-row" id="transDurRow">
+              <label for="transitionDuration">Length</label>
+              <input id="transitionDuration" type="range" min="0.2" max="2" step="0.05" value="0.6">
+              <span class="mono-val" id="transDurVal">0.6s</span>
+            </div>
+
+            <div class="section-sep"></div>
+
+            <div class="row-actions">
+              <button id="leftBtn" class="btn-secondary btn-xs" title="Move clip earlier">← Earlier</button>
+              <button id="rightBtn" class="btn-secondary btn-xs" title="Move clip later">Later →</button>
+            </div>
+          </div>
+
+          <!-- TAB: LOOK & COLOR -->
+          <div class="tab-pane" data-pane="look" hidden>
+            <div class="field">
+              <div class="label-row">
+                <label>Cinema Look</label>
+                <button id="resetLookBtn" class="text-btn" type="button">Reset</button>
+              </div>
+              <div class="preset-grid" id="lookGrid"></div>
+            </div>
+
+            <div class="section-sep"></div>
+
+            <div class="slider-stack">
+              <div class="slider-row">
+                <label for="brightness">Exposure</label>
+                <input id="brightness" type="range" min="50" max="150" step="1" value="100">
+                <span class="mono-val" id="brightnessVal">100</span>
+              </div>
+              <div class="slider-row">
+                <label for="contrast">Contrast</label>
+                <input id="contrast" type="range" min="50" max="180" step="1" value="100">
+                <span class="mono-val" id="contrastVal">100</span>
+              </div>
+              <div class="slider-row">
+                <label for="saturation">Saturation</label>
+                <input id="saturation" type="range" min="0" max="200" step="1" value="100">
+                <span class="mono-val" id="saturationVal">100</span>
+              </div>
+            </div>
+
+            <div class="section-sep"></div>
+
+            <div class="slider-stack">
+              <div class="slider-row">
+                <label for="vignette">Vignette</label>
+                <input id="vignette" type="range" min="0" max="100" step="1" value="0">
+                <span class="mono-val" id="vignetteVal">0%</span>
+              </div>
+              <div class="slider-row">
+                <label for="grain">35mm Grain</label>
+                <input id="grain" type="range" min="0" max="100" step="1" value="0">
+                <span class="mono-val" id="grainVal">0%</span>
+              </div>
+            </div>
+
+            <label class="switch-row">
+              <span>2.39:1 Anamorphic letterbox</span>
+              <input id="letterbox" type="checkbox">
+            </label>
+
+            <button id="applyLookAll" class="btn-secondary btn-sm full-btn" type="button">Apply look to all clips</button>
+          </div>
+
+          <!-- TAB: TEXT / CAPTIONS -->
+          <div class="tab-pane" data-pane="text" hidden>
+            <div class="field">
+              <label for="caption">Title / subtitle text</label>
+              <textarea id="caption" rows="3" placeholder="Write scene caption or title…"></textarea>
+            </div>
+
+            <div class="field">
+              <label for="textStyle">Style preset</label>
+              <select id="textStyle"></select>
+            </div>
+
+            <div class="prop-grid">
+              <div class="field">
+                <label for="textPos">Position</label>
+                <select id="textPos">
+                  <option value="bottom">Bottom</option>
+                  <option value="center">Center</option>
+                  <option value="top">Top</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="textColor">Color</label>
+                <div class="color-row">
+                  <input id="textColor" type="color" value="#ffffff">
+                  <div class="swatches">
+                    <button type="button" class="swatch" data-color="#ffffff" style="background:#fff" aria-label="White"></button>
+                    <button type="button" class="swatch" data-color="#f5d18c" style="background:#f5d18c" aria-label="Warm Gold"></button>
+                    <button type="button" class="swatch" data-color="#a8e0d8" style="background:#a8e0d8" aria-label="Soft Teal"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <label for="textSize">Size</label>
+              <input id="textSize" type="range" min="16" max="88" step="1" value="38">
+              <span class="mono-val" id="textSizeVal">38</span>
+            </div>
+
+            <p class="tiny" style="margin-top:8px">Captions scale proportionally across 720p, 1080p, 2K, and 4K exports with automatic line wrapping and gentle fade in/out.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- EXPORT MODAL -->
+  <div class="modal-backdrop" id="exportModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+      <div class="modal-head">
+        <h2 id="exportModalTitle">Export Film</h2>
+        <button id="closeExportModal" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="export-summary">
+          <div><span class="tiny">Output</span><strong class="mono" id="exportDimPreview">1920×1080</strong></div>
+          <div><span class="tiny">Duration</span><strong class="mono" id="exportDurPreview">00:00.0</strong></div>
+          <div><span class="tiny">Clips</span><strong class="mono" id="exportClipsPreview">0</strong></div>
+        </div>
+
+        <div class="prop-grid">
+          <div class="field">
+            <label for="container">Format</label>
+            <select id="container">
+              <option value="mp4" selected>MP4 (H.264 + AAC)</option>
+              <option value="webm">WebM (VP9 / VP8)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="size">Resolution</label>
+            <select id="size">
+              <option value="1280x720">720p HD</option>
+              <option value="1920x1080" selected>1080p Full HD</option>
+              <option value="2560x1440">2K QHD</option>
+              <option value="3840x2160">4K UHD</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="prop-grid-3">
+          <div class="field">
+            <label for="fps">Frame rate</label>
+            <select id="fps">
+              <option value="24">24 fps</option>
+              <option value="30" selected>30 fps</option>
+              <option value="60">60 fps</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="quality">Bitrate</label>
+            <select id="quality">
+              <option value="5">Standard (5 Mbps)</option>
+              <option value="8" selected>High (8 Mbps)</option>
+              <option value="14">Master (14 Mbps)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fit">Media fit</label>
+            <select id="fit">
+              <option value="cover" selected>Fill / crop</option>
+              <option value="contain">Fit inside</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="engine-box" id="engineBox">
+          <div>
+            <strong id="engineTitle">FFmpeg.wasm MP4 Engine</strong>
+            <p class="tiny" id="renderStatus">Processed privately in your browser. Loaded on demand (~31 MB).</p>
+          </div>
+          <button id="loadFFmpeg" class="btn-secondary btn-xs" type="button">Preload</button>
+        </div>
+
+        <div class="progress-wrap" id="progress" hidden>
+          <div class="progress-bar"><div class="progress-fill" id="bar"></div></div>
+        </div>
+        <details class="log-details" id="logDetails" hidden>
+          <summary class="tiny">Encoder log</summary>
+          <pre class="log-pre" id="log"></pre>
+        </details>
+      </div>
+      <div class="modal-foot">
+        <button id="exportStillBtn" class="btn-secondary" type="button">Save Still PNG</button>
+        <div class="spacer"></div>
+        <button id="cancelExportBtn" class="btn-secondary danger-text" type="button" hidden>Cancel</button>
+        <button id="startExportBtn" class="btn-primary" type="button">Render MP4</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELP / SHORTCUTS & NOTES MODAL -->
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+      <div class="modal-head">
+        <h2 id="helpModalTitle">Shortcuts &amp; Studio Notes</h2>
+        <button id="closeHelpModal" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-grid">
+          <kbd>Space</kbd><span>Play / Pause</span>
+          <kbd>← / →</kbd><span>Step 0.5s (Shift: 2s)</span>
+          <kbd>S</kbd><span>Split clip at playhead</span>
+          <kbd>D</kbd><span>Duplicate selected clip</span>
+          <kbd>Delete</kbd><span>Delete selected clip</span>
+          <kbd>Ctrl / ⌘ + Z</kbd><span>Undo</span>
+          <kbd>Ctrl / ⌘ + Shift + Z</kbd><span>Redo</span>
+          <kbd>Home / End</kbd><span>Jump to start / end</span>
+          <kbd>?</kbd><span>Toggle this guide</span>
+        </div>
+        <div class="section-sep"></div>
+        <p class="tiny" style="line-height:1.55">
+          <strong>Local-first privacy:</strong> All media, audio waveforms, grading, and MP4 encoding stay on your device — nothing is uploaded. Saved project files store a JSON edit decision list (re-import matching media when reopening).
+        </p>
+        <p class="tiny" style="line-height:1.55;margin-top:8px">
+          <strong>Roadmap:</strong> Dedicated Three.js 3D sets (including the planned <em>Oka Chinna Deepam</em> village scene and rigged-character module) are slated as a future engine layer.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM MODAL -->
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal modal-xs" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <h2 id="confirmTitle">Start new project?</h2>
+      </div>
+      <div class="modal-body">
+        <p class="muted" id="confirmMessage">This clears the current timeline, clips, and imported media from this session.</p>
+      </div>
+      <div class="modal-foot">
+        <button id="confirmCancel" class="btn-secondary" type="button">Cancel</button>
+        <button id="confirmOk" class="btn-primary danger-bg" type="button">Clear project</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST STACK -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

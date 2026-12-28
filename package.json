@@ -1,9 +1,10 @@
 {
   "name": "cinematic-studio-local-editor",
   "private": true,
-  "version": "2.2.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-ffmpeg.mjs",
     "dev": "vite --host 0.0.0.0",
     "build": "node scripts/copy-ffmpeg.mjs && vite build",
     "preview": "vite preview --host 0.0.0.0"

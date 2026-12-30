@@ -1,8 +1,10 @@
 import {
   ATM_FX,
+  BG_MODES,
   BLEND_MODES,
   CAPTION_STYLES,
   DEFAULT_CLIP_PROPS,
+  FILTER_PRESETS,
   LOOKS,
   MOTIONS,
   S,
@@ -186,6 +188,37 @@ function populatePresets() {
     b.dataset.atm = fx.id;
     b.textContent = fx.label;
     atmGrid.appendChild(b);
+  }
+
+  const filterGrid = $('filterPresetGrid');
+  if (filterGrid) {
+    filterGrid.innerHTML = '';
+    for (const fp of FILTER_PRESETS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'preset-btn filter-chip';
+      b.dataset.filter = fp.id;
+      const dot = document.createElement('span');
+      dot.className = 'filter-dot';
+      dot.style.background = fp.swatch;
+      const lbl = document.createElement('span');
+      lbl.textContent = fp.label;
+      b.append(dot, lbl);
+      filterGrid.appendChild(b);
+    }
+  }
+
+  const bgTabs = $('bgModeTabs');
+  if (bgTabs) {
+    bgTabs.innerHTML = '';
+    for (const bm of BG_MODES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'seg-btn';
+      b.dataset.bgmode = bm.id;
+      b.textContent = bm.label;
+      bgTabs.appendChild(b);
+    }
   }
 
   fillSelect($('transition'), TRANSITIONS);
@@ -1159,6 +1192,8 @@ function loadInspector() {
     document.querySelectorAll('#motionTabs [data-motion]').forEach((b) => b.classList.toggle('active', b.dataset.motion === (c.motion || 'none')));
     document.querySelectorAll('#lookGrid [data-look]').forEach((b) => b.classList.toggle('active', b.dataset.look === (c.look || 'none')));
     document.querySelectorAll('#atmFxGrid [data-atm]').forEach((b) => b.classList.toggle('active', b.dataset.atm === (c.atmFx || 'none')));
+    document.querySelectorAll('#filterPresetGrid [data-filter]').forEach((b) => b.classList.toggle('active', b.dataset.filter === (c.presetFilter || 'original')));
+    document.querySelectorAll('#bgModeTabs [data-bgmode]').forEach((b) => b.classList.toggle('active', b.dataset.bgmode === (c.bgMode || 'none')));
 
     const setSld = (id, val, suffix = '') => {
       $(id).value = String(val);
@@ -1175,6 +1210,11 @@ function loadInspector() {
     setSld('grain', c.grain ?? 0, '%');
     setSld('blur', c.blur ?? 0, 'px');
     setSld('atmIntensity', c.atmIntensity ?? 48, '%');
+    setSld('bgBlur', c.bgBlur ?? 24, 'px');
+    setSld('fgScale', c.fgScale ?? 84, '%');
+    const activeBg = c.bgMode || 'none';
+    $('bgBlurControls').hidden = activeBg === 'none';
+    $('fgScaleRow').hidden = activeBg !== 'blur-bg';
     $('letterbox').checked = !!c.letterbox;
 
     $('caption').value = c.caption || '';
@@ -1580,6 +1620,19 @@ function fitTimelineToView() {
   renderTimeline();
 }
 
+function applyFilterPreset(presetId) {
+  const c = getClip();
+  const fp = FILTER_PRESETS.find((x) => x.id === presetId);
+  if (!c) return toast('Select a V1 clip first', 'warn');
+  if (!fp) return;
+  Object.assign(c, fp.props, { presetFilter: fp.id });
+  commitHistory();
+  renderTimeline();
+  loadInspector();
+  renderFrame(S.playhead);
+  toast(`Applied filter: ${fp.label}`);
+}
+
 // ================= COMMAND PALETTE =================
 function getCommands() {
   return [
@@ -1601,6 +1654,11 @@ function getCommands() {
     { name: 'Open Export Modal', key: '', run: openExportModal },
     { name: 'Save Project JSON', key: '', run: saveProjectJSON },
     { name: 'Fit Timeline to Window', key: '', run: fitTimelineToView },
+    ...FILTER_PRESETS.map((fp) => ({
+      name: `Filter Preset: ${fp.label}`,
+      key: 'FILTER',
+      run: () => applyFilterPreset(fp.id),
+    })),
     ...LOOKS.map((l) => ({
       name: `Apply Look: ${l.label}`,
       key: 'LOOK',
@@ -2031,6 +2089,53 @@ function bindEvents() {
     commitHistory(); renderFrame(S.playhead);
     toast('Applied color grade to all clips');
   };
+
+  // Preset Filters & Background Blur
+  const fpGrid = $('filterPresetGrid');
+  if (fpGrid) {
+    fpGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-filter]');
+      if (!btn) return;
+      applyFilterPreset(btn.dataset.filter);
+    });
+  }
+  const applyFilterAllBtn = $('applyFilterAll');
+  if (applyFilterAllBtn) {
+    applyFilterAllBtn.onclick = () => {
+      const src = getClip();
+      if (!src) return;
+      for (const c of S.clips) {
+        for (const k of ['presetFilter', 'bgMode', 'bgBlur', 'fgScale', 'look', 'brightness', 'contrast', 'saturation', 'temperature', 'tint', 'fadeMatte', 'glow', 'vignette', 'grain', 'blur', 'atmFx', 'atmIntensity', 'letterbox']) {
+          c[k] = src[k];
+        }
+      }
+      commitHistory();
+      renderTimeline();
+      renderFrame(S.playhead);
+      toast('Applied filter & blur settings to all clips');
+    };
+  }
+  const bgTabsEl = $('bgModeTabs');
+  if (bgTabsEl) {
+    bgTabsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-bgmode]');
+      if (!btn) return;
+      updateClipProp((c) => (c.bgMode = btn.dataset.bgmode), { saveHistory: true });
+      loadInspector();
+    });
+  }
+  $('bgBlur').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    $('bgBlurVal').textContent = `${v}px`;
+    updateClipProp((c) => (c.bgBlur = v));
+  });
+  $('bgBlur').addEventListener('change', commitHistory);
+  $('fgScale').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    $('fgScaleVal').textContent = `${v}%`;
+    updateClipProp((c) => (c.fgScale = v));
+  });
+  $('fgScale').addEventListener('change', commitHistory);
 
   // FX & V2 PiP tab
   $('atmFxGrid').addEventListener('click', (e) => {

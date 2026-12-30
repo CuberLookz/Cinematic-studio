@@ -140,6 +140,138 @@ function drawMediaFit(g, img, w, h, fit, tx, flipH = false, flipV = false) {
   g.restore();
 }
 
+let offSharp = null;
+function ensureSharpCanvas(w, h) {
+  if (!offSharp) offSharp = document.createElement('canvas');
+  if (offSharp.width !== w || offSharp.height !== h) {
+    offSharp.width = w;
+    offSharp.height = h;
+  }
+  return offSharp;
+}
+
+// Draws media with Blur Background fill, Portrait radial bokeh mask, or Tilt-Shift band mask
+function drawMediaWithBgMode(g, img, w, h, fit, tx, clip, baseFilter, rawOnly) {
+  const effectiveMode = rawOnly ? 'none' : clip.bgMode && clip.bgMode !== 'none' ? clip.bgMode : fit === 'blur-bg' ? 'blur-bg' : 'none';
+  if (effectiveMode === 'none') {
+    if (!rawOnly && baseFilter !== 'none') g.filter = baseFilter;
+    drawMediaFit(g, img, w, h, fit === 'blur-bg' ? 'contain' : fit, tx, !!clip.flipH, !!clip.flipV);
+    g.filter = 'none';
+    return;
+  }
+
+  const iw = img.videoWidth || img.naturalWidth || img.width;
+  const ih = img.videoHeight || img.naturalHeight || img.height;
+  if (!iw || !ih) {
+    g.fillStyle = '#07080a';
+    g.fillRect(0, 0, w, h);
+    return;
+  }
+
+  const sf = h / 540;
+  const blurPx = Math.max(2, Math.round(clamp(Number(clip.bgBlur) || 24, 4, 50) * sf));
+  const bgFilterParts = [];
+  if (baseFilter && baseFilter !== 'none') bgFilterParts.push(baseFilter);
+  bgFilterParts.push(`blur(${blurPx}px)`);
+  if (effectiveMode === 'blur-bg') bgFilterParts.push('brightness(0.72)', 'saturate(1.12)');
+  const bgFilter = bgFilterParts.join(' ');
+
+  // Layer 1: full-bleed blurred background (overscaled slightly to prevent dark edge blur halos)
+  g.save();
+  g.filter = bgFilter;
+  const bgScale = Math.max(w / iw, h / ih) * 1.14;
+  const bw = iw * bgScale;
+  const bh = ih * bgScale;
+  g.translate(w / 2, h / 2);
+  if (clip.flipH || clip.flipV) g.scale(clip.flipH ? -1 : 1, clip.flipV ? -1 : 1);
+  g.drawImage(img, -bw / 2, -bh / 2, bw, bh);
+  g.restore();
+  g.filter = 'none';
+
+  if (effectiveMode === 'blur-bg') {
+    // Layer 2: crisp framed foreground centered with soft cinema drop shadow
+    const aspectDiff = Math.abs(iw / ih - w / h);
+    const fgFrac = clamp(Number(clip.fgScale) || 84, 50, 100) / 100;
+    const fitBase = Math.min(w / iw, h / ih);
+    // Shrink gently when aspect matches canvas so blurred backdrop stays prominently visible
+    const frameFactor = aspectDiff < 0.15 ? fgFrac : Math.min(1, fgFrac * 1.06);
+    const s = fitBase * frameFactor * tx.scale;
+    const dw = iw * s;
+    const dh = ih * s;
+    const dx = -dw / 2;
+    const dy = -dh / 2;
+    const cornerR = Math.round(10 * sf);
+
+    g.save();
+    g.globalAlpha = tx.opacity ?? 1;
+    g.translate(w / 2 + tx.panX * w, h / 2 + tx.panY * h);
+    if (tx.rotate) g.rotate((tx.rotate * Math.PI) / 180);
+
+    // Subtle elevation shadow behind foreground card
+    g.save();
+    g.shadowColor = 'rgba(0, 0, 0, 0.58)';
+    g.shadowBlur = Math.round(28 * sf);
+    g.shadowOffsetY = Math.round(8 * sf);
+    g.fillStyle = '#000';
+    roundRect(g, dx, dy, dw, dh, cornerR);
+    g.fill();
+    g.restore();
+
+    roundRect(g, dx, dy, dw, dh, cornerR);
+    g.clip();
+    if (baseFilter !== 'none') g.filter = baseFilter;
+    if (clip.flipH || clip.flipV) g.scale(clip.flipH ? -1 : 1, clip.flipV ? -1 : 1);
+    g.drawImage(img, dx, dy, dw, dh);
+    g.filter = 'none';
+    g.restore();
+
+    // Subtle hairline frame highlight
+    g.save();
+    g.globalAlpha = (tx.opacity ?? 1) * 0.22;
+    g.translate(w / 2 + tx.panX * w, h / 2 + tx.panY * h);
+    if (tx.rotate) g.rotate((tx.rotate * Math.PI) / 180);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = Math.max(1, 1.5 * sf);
+    roundRect(g, dx, dy, dw, dh, cornerR);
+    g.stroke();
+    g.restore();
+    return;
+  }
+
+  // Layer 2 for Portrait Focus / Tilt-Shift: feathered sharp mask composited over blurred full frame
+  const sharp = ensureSharpCanvas(w, h);
+  const sg = sharp.getContext('2d');
+  sg.clearRect(0, 0, w, h);
+  sg.save();
+  if (baseFilter !== 'none') sg.filter = baseFilter;
+  drawMediaFit(sg, img, w, h, fit === 'blur-bg' ? 'cover' : fit, tx, !!clip.flipH, !!clip.flipV);
+  sg.filter = 'none';
+  sg.globalCompositeOperation = 'destination-in';
+
+  if (effectiveMode === 'focus-blur') {
+    const cx = w / 2;
+    const cy = h * 0.48;
+    const grad = sg.createRadialGradient(cx, cy, Math.min(w, h) * 0.2, cx, cy, Math.max(w, h) * 0.56);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.92)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    sg.fillStyle = grad;
+  } else {
+    // Tilt-Shift horizontal sharp band
+    const grad = sg.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.28, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.72, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    sg.fillStyle = grad;
+  }
+  sg.fillRect(0, 0, w, h);
+  sg.restore();
+
+  g.drawImage(sharp, 0, 0);
+}
+
 function drawColorOverlays(g, clip, w, h) {
   // Temperature (warm amber vs cool blue)
   const temp = Number(clip.temperature) || 0;
@@ -612,18 +744,15 @@ export function drawSingleClip(g, clip, localT, w, h, fit = 'cover', rawOnly = f
   g.fillRect(0, 0, w, h);
 
   const asset = getAsset(clip.assetId);
-  if (!rawOnly) {
-    const filter = buildFilterString(clip);
-    if (filter !== 'none') g.filter = filter;
-  }
+  const baseFilter = rawOnly ? 'none' : buildFilterString(clip);
 
   if (asset && asset.el) {
     const ready = asset.type === 'image' ? asset.el.complete && asset.el.naturalWidth > 0 : asset.el.readyState >= 2;
     const tx = motionTransform(clip, localT);
     if (ready) {
-      drawMediaFit(g, asset.el, w, h, fit, tx, !!clip.flipH, !!clip.flipV);
+      drawMediaWithBgMode(g, asset.el, w, h, fit, tx, clip, baseFilter, rawOnly);
     } else if (asset.type === 'video' && asset.thumbImg && asset.thumbImg.complete) {
-      drawMediaFit(g, asset.thumbImg, w, h, fit, tx, !!clip.flipH, !!clip.flipV);
+      drawMediaWithBgMode(g, asset.thumbImg, w, h, fit, tx, clip, baseFilter, rawOnly);
     } else {
       drawMissingPlate(g, w, h, asset ? `Loading ${asset.name}…` : 'Missing media');
     }

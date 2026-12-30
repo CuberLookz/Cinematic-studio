@@ -82,6 +82,88 @@ export const EASING_TYPES = [
   { id: 'linear', label: 'Linear' },
 ];
 
+export const BG_MODES = [
+  { id: 'none', label: 'Off' },
+  { id: 'blur-bg', label: 'Blur BG' },
+  { id: 'focus-blur', label: 'Portrait' },
+  { id: 'tilt-shift', label: 'Tilt-Shift' },
+];
+
+export const FILTER_PRESETS = [
+  {
+    id: 'original',
+    label: 'Original',
+    swatch: '#6b7280',
+    props: { look: 'none', brightness: 100, contrast: 100, saturation: 100, temperature: 0, tint: 0, fadeMatte: 0, glow: 0, vignette: 0, grain: 0, blur: 0, bgMode: 'none', bgBlur: 24, fgScale: 84, atmFx: 'none', letterbox: false },
+  },
+  {
+    id: 'blur-bg',
+    label: 'Blur Background',
+    swatch: '#e5a23c',
+    props: { bgMode: 'blur-bg', bgBlur: 26, fgScale: 82, vignette: 18, glow: 0, blur: 0, letterbox: false },
+  },
+  {
+    id: 'portrait-focus',
+    label: 'Portrait Focus',
+    swatch: '#d99152',
+    props: { bgMode: 'focus-blur', bgBlur: 20, contrast: 106, saturation: 108, vignette: 24, glow: 12, blur: 0, letterbox: false },
+  },
+  {
+    id: 'tilt-shift',
+    label: 'Tilt-Shift',
+    swatch: '#62cfc1',
+    props: { bgMode: 'tilt-shift', bgBlur: 18, contrast: 112, saturation: 122, vignette: 16, blur: 0, letterbox: false },
+  },
+  {
+    id: 'cinema-teal',
+    label: 'Cinema Teal',
+    swatch: '#2d8a8a',
+    props: { look: 'teal-orange', contrast: 114, saturation: 116, temperature: -8, glow: 18, vignette: 28, grain: 10, letterbox: true, bgMode: 'none' },
+  },
+  {
+    id: 'golden-dream',
+    label: 'Golden Dream',
+    swatch: '#eab354',
+    props: { look: 'golden-hour', temperature: 22, glow: 34, fadeMatte: 12, grain: 12, atmFx: 'light-leak', atmIntensity: 42, vignette: 20, bgMode: 'none' },
+  },
+  {
+    id: 'film-noir',
+    label: 'Film Noir',
+    swatch: '#a1a6b0',
+    props: { look: 'noir', contrast: 136, brightness: 94, vignette: 44, grain: 26, letterbox: true, bgMode: 'none' },
+  },
+  {
+    id: 'vhs-retro',
+    label: 'VHS Retro',
+    swatch: '#d47c8e',
+    props: { look: 'vintage', contrast: 96, saturation: 92, tint: 14, fadeMatte: 22, glow: 22, grain: 32, vignette: 26, bgMode: 'none' },
+  },
+  {
+    id: 'cyber-neon',
+    label: 'Cyber Neon',
+    swatch: '#46c4d6',
+    props: { look: 'cool-mist', contrast: 124, saturation: 142, tint: 24, glow: 36, vignette: 30, grain: 8, bgMode: 'none' },
+  },
+  {
+    id: 'moody-rain',
+    label: 'Moody Rain',
+    swatch: '#5a728a',
+    props: { look: 'moody', contrast: 118, brightness: 90, temperature: -16, atmFx: 'rain', atmIntensity: 58, vignette: 36, bgMode: 'none' },
+  },
+  {
+    id: 'matte-pastel',
+    label: 'Matte Pastel',
+    swatch: '#e0bfa0',
+    props: { look: 'none', brightness: 108, contrast: 88, saturation: 84, temperature: 12, fadeMatte: 28, glow: 14, vignette: 8, bgMode: 'none' },
+  },
+  {
+    id: 'crisp-punch',
+    label: 'Crisp Punch',
+    swatch: '#f29f4b',
+    props: { look: 'none', brightness: 104, contrast: 122, saturation: 126, temperature: 4, vignette: 14, grain: 0, blur: 0, bgMode: 'none' },
+  },
+];
+
 export const DEFAULT_CLIP_PROPS = {
   transition: 'cut',
   transitionDuration: 0.6,
@@ -110,6 +192,10 @@ export const DEFAULT_CLIP_PROPS = {
   rotate: 0, // degrees
   atmFx: 'none',
   atmIntensity: 48,
+  bgMode: 'none', // 'none' | 'blur-bg' | 'focus-blur' | 'tilt-shift'
+  bgBlur: 24, // 4..50 px (scaled to canvas height)
+  fgScale: 84, // 55..100 % foreground size for blur-bg mode
+  presetFilter: 'original',
   keyframes: [], // [{ id, t (0..1), scale, x (-50..50), y (-50..50), rotate, opacity (0..1), easing }]
 };
 

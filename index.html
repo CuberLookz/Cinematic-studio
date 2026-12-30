@@ -467,8 +467,37 @@
             <button id="applyLookAll" class="btn-secondary btn-sm full-btn" type="button">Apply grade to all clips</button>
           </div>
 
-          <!-- TAB: ATMOSPHERE FX & V2 PiP -->
+          <!-- TAB: PRESET FILTERS, BLUR BG, ATMOSPHERE FX & V2 PiP -->
           <div class="tab-pane" data-pane="fx" hidden>
+            <div class="field">
+              <div class="label-row">
+                <label>Preset Filters</label>
+                <button id="applyFilterAll" class="text-btn" type="button">Apply to all</button>
+              </div>
+              <div class="preset-grid filter-grid" id="filterPresetGrid"></div>
+            </div>
+
+            <div class="section-sep"></div>
+
+            <div class="field">
+              <label>Background Blur</label>
+              <div class="seg-row" id="bgModeTabs"></div>
+            </div>
+            <div class="slider-stack" id="bgBlurControls" hidden>
+              <div class="slider-row">
+                <label for="bgBlur">Blur</label>
+                <input id="bgBlur" type="range" min="4" max="50" step="1" value="24">
+                <span class="mono-val" id="bgBlurVal">24px</span>
+              </div>
+              <div class="slider-row" id="fgScaleRow">
+                <label for="fgScale">FG Scale</label>
+                <input id="fgScale" type="range" min="55" max="100" step="1" value="84">
+                <span class="mono-val" id="fgScaleVal">84%</span>
+              </div>
+            </div>
+
+            <div class="section-sep"></div>
+
             <div class="field">
               <label>Atmosphere FX Overlay <span class="tiny">(clip)</span></label>
               <div class="preset-grid" id="atmFxGrid"></div>
@@ -649,7 +678,7 @@
         <div class="prop-grid-3">
           <div class="field"><label for="fps">Frame rate</label><select id="fps"><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></div>
           <div class="field"><label for="quality">Bitrate</label><select id="quality"><option value="5">Standard (5 Mbps)</option><option value="8" selected>High (8 Mbps)</option><option value="14">Master (14 Mbps)</option></select></div>
-          <div class="field"><label for="fit">Media fit</label><select id="fit"><option value="cover" selected>Fill / crop</option><option value="contain">Fit inside</option></select></div>
+          <div class="field"><label for="fit">Media fit</label><select id="fit"><option value="cover" selected>Fill / crop</option><option value="contain">Fit inside</option><option value="blur-bg">Blur background</option></select></div>
         </div>
 
         <div class="engine-box" id="engineBox">

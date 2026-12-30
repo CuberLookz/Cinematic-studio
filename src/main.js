@@ -1925,3 +1925,14 @@ loadInspector();
 updateAudioUI();
 commitHistory();
 renderFrame(0);
+
+// Register offline PWA service worker on web only (Capacitor bundles assets locally)
+if (
+  'serviceWorker' in navigator &&
+  (location.protocol === 'https:' || location.protocol === 'http:') &&
+  !window.Capacitor?.isNativePlatform?.()
+) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}

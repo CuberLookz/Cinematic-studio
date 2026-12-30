@@ -1,0 +1,16 @@
+{
+  "appId": "com.cuberlookz.cinematicstudio",
+  "appName": "Cinematic Studio",
+  "webDir": "dist",
+  "backgroundColor": "#090a0c",
+  "android": {
+    "backgroundColor": "#090a0c",
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "Filesystem": {},
+    "Share": {}
+  }
+}

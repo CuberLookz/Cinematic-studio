@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cinematic Studio</string>
+    <string name="title_activity_main">Cinematic Studio</string>
+    <string name="package_name">com.cuberlookz.cinematicstudio</string>
+    <string name="custom_url_scheme">com.cuberlookz.cinematicstudio</string>
+</resources>

@@ -1,5 +1,8 @@
 // Rock-solid local export engine: WebM master recording with full Web Audio mixing + FFmpeg.wasm MP4 transcode + PNG snapshot
 import { FFmpeg } from '@ffmpeg/ffmpeg';
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import {
   S,
   clamp,
@@ -12,7 +15,48 @@ import {
 } from './state.js';
 import { drawCompositeFrame } from './renderer.js';
 
-export function downloadBlob(blob, filename) {
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = String(reader.result || '');
+      const idx = res.indexOf(',');
+      resolve(idx >= 0 ? res.slice(idx + 1) : res);
+    };
+    reader.onerror = () => reject(reader.error || new Error('Failed to read exported file.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function downloadBlob(blob, filename) {
+  if (Capacitor.isNativePlatform()) {
+    const base64 = await blobToBase64(blob);
+    const saved = await Filesystem.writeFile({
+      path: filename,
+      data: base64,
+      directory: Directory.Cache,
+      recursive: true,
+    });
+    // Also mirror a copy to Documents when available so users can find it in Files
+    try {
+      await Filesystem.writeFile({
+        path: `CinematicStudio/${filename}`,
+        data: base64,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+    } catch {
+      // Scoped storage may restrict Documents on some OEM builds; Share sheet covers saving
+    }
+    await Share.share({
+      title: filename,
+      text: `Exported from Cinematic Studio: ${filename}`,
+      url: saved.uri,
+      dialogTitle: `Save or share ${filename}`,
+    }).catch(() => {});
+    return;
+  }
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -327,7 +371,7 @@ export async function runExportPipeline({
   });
 
   if (container === 'webm') {
-    downloadBlob(master.blob, `${safeBase}.webm`);
+    await downloadBlob(master.blob, `${safeBase}.webm`);
     onProgress?.(100);
     onStatus?.(`WebM exported (${master.width}×${master.height}).`);
     return { width: master.width, height: master.height, format: 'WebM' };
@@ -365,7 +409,7 @@ export async function runExportPipeline({
     ]);
     const data = await ff.readFile(outName);
     const mp4Blob = new Blob([data.buffer], { type: 'video/mp4' });
-    downloadBlob(mp4Blob, `${safeBase}.mp4`);
+    await downloadBlob(mp4Blob, `${safeBase}.mp4`);
     onProgress?.(100);
     onStatus?.(`MP4 exported (${master.width}×${master.height}, ${(mp4Blob.size / 1_048_576).toFixed(1)} MB).`);
     return { width: master.width, height: master.height, format: 'MP4', sizeBytes: mp4Blob.size };

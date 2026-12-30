@@ -42,6 +42,21 @@ npm run build
 npm run preview
 ```
 
+## Android App
+
+Cinematic Studio V3 ships both as a **native Android APK (Capacitor)** and an **installable PWA**:
+
+1. **Install as PWA (Instant, zero APK sideload):**
+   Open [https://cuberlookz.github.io/Cinematic-studio/](https://cuberlookz.github.io/Cinematic-studio/) in Chrome on Android and tap **Install app** / **Add to Home screen**.
+2. **Build the native Android APK locally:**
+   ```bash
+   npm run android:build
+   ```
+   Output APK: `android/app/build/outputs/apk/debug/app-debug.apk` (package `com.cuberlookz.cinematicstudio`).
+   Exports (MP4, WebM, PNG stills, and project JSON) automatically save via Android's native **Filesystem & Share** sheet.
+3. **CI APK Artifacts:**
+   Every push to `main` also builds `Cinematic-Studio-V3.apk` via `.github/workflows/android-apk.yml` as a downloadable GitHub Actions artifact.
+
 ## Roadmap
 
 Dedicated Three.js 3D sets (including the planned *Oka Chinna Deepam* village scene and rigged-character module) are planned as a future engine layer.

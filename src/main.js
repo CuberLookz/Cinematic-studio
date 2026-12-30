@@ -1913,6 +1913,24 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     renderTimeline();
   });
+
+  // APK download modal (hidden inside native Android app)
+  const apkBtn = $('apkBtn');
+  const apkModal = $('apkModal');
+  if (apkBtn && apkModal) {
+    if (window.Capacitor?.isNativePlatform?.()) {
+      apkBtn.hidden = true;
+    } else {
+      apkBtn.onclick = () => (apkModal.hidden = false);
+      $('closeApkModal').onclick = () => (apkModal.hidden = true);
+      apkModal.addEventListener('click', (e) => {
+        if (e.target === apkModal) apkModal.hidden = true;
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') apkModal.hidden = true;
+      });
+    }
+  }
 }
 
 // ================= BOOTSTRAP =================

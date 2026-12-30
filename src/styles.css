@@ -1302,3 +1302,63 @@ kbd {
   .transport-right { display: none; }
   .transport { grid-template-columns: 1fr auto; }
 }
+
+/* ================= VERSION SWITCHER & APK MODAL ================= */
+.ver-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+.ver-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.14s, color 0.14s;
+}
+.ver-link:hover:not(.active) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.ver-link.active {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.apk-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  margin-bottom: 8px;
+}
+.apk-card.featured {
+  border-color: var(--amber-ring);
+  background: rgba(229, 162, 60, 0.08);
+}
+.apk-card strong {
+  display: block;
+  font-size: 12.5px;
+  margin-bottom: 2px;
+}
+.apk-card a {
+  text-decoration: none;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+}

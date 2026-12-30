@@ -1,0 +1,89 @@
+name: Publish Android APKs Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [v3-android, v4-pro]
+    paths:
+      - 'android/**'
+      - 'capacitor.config.json'
+      - 'src/**'
+      - 'index.html'
+      - 'public/**'
+
+permissions:
+  contents: write
+
+jobs:
+  build-v3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3-android
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build V3 APK
+        run: |
+          npm install
+          npm run build
+          npx cap sync android
+          cd android && ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Cinematic-Studio-V3.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cinematic-Studio-V3-APK
+          path: Cinematic-Studio-V3.apk
+
+  build-v4:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v4-pro
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build V4 Pro APK
+        run: |
+          npm install
+          npm run build
+          npx cap sync android
+          cd android && ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Cinematic-Studio-V4-Pro.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cinematic-Studio-V4-Pro-APK
+          path: Cinematic-Studio-V4-Pro.apk
+
+  release:
+    needs: [build-v3, build-v4]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Cinematic-Studio-*-APK
+          merge-multiple: true
+      - name: Publish direct APK downloads to latest-apks release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest-apks >/dev/null 2>&1; then
+            gh release upload latest-apks Cinematic-Studio-V3.apk Cinematic-Studio-V4-Pro.apk --clobber
+          else
+            gh release create latest-apks Cinematic-Studio-V3.apk Cinematic-Studio-V4-Pro.apk \
+              --title "Cinematic Studio Android APKs (V3 & V4 Pro)" \
+              --notes "Direct one-tap Android APK downloads (both include offline FFmpeg.wasm and install side by side):
+
+- **Cinematic-Studio-V3.apk** (\`com.cuberlookz.cinematicstudio\`, v3.0.0)
+- **Cinematic-Studio-V4-Pro.apk** (\`com.cuberlookz.cinematicstudio.pro\`, v4.0.0)"
+          fi

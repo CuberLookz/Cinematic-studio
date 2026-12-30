@@ -1,7 +1,7 @@
 name: Deploy Cinematic Studio
 on:
   push:
-    branches: [main]
+    branches: [main, v4-pro]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,15 +14,41 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout V3 (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: v3
+
+      - name: Checkout V4 Pro (v4-pro)
+        uses: actions/checkout@v4
+        with:
+          ref: v4-pro
+          path: v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install
-      - run: npm run build
+          node-version: 22
+
+      - name: Build V3 Classic into site/
+        working-directory: v3
+        run: |
+          npm install
+          npm run build
+          mkdir -p ../site
+          cp -r dist/* ../site/
+
+      - name: Build V4 Pro into site/v4/
+        working-directory: v4
+        run: |
+          npm install
+          npm run build
+          mkdir -p ../site/v4
+          cp -r dist/* ../site/v4/
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
   deploy:
     environment:
       name: github-pages

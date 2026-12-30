@@ -17,7 +17,10 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">◈</span>
         <h1 class="brand-title">Cinematic Studio</h1>
-        <span class="brand-ver">V3</span>
+        <nav class="ver-switch" aria-label="Studio version">
+          <span class="ver-link active" aria-current="page">V3</span>
+          <a href="./v4/" class="ver-link" title="Switch to Cinematic Studio V4 Pro">V4 Pro</a>
+        </nav>
       </div>
       <span class="divider-v" aria-hidden="true"></span>
       <input id="projectName" class="project-name-input" type="text" value="Untitled Film" aria-label="Project name" spellcheck="false" title="Click to rename project">
@@ -28,6 +31,7 @@
     </div>
 
     <div class="topbar-right">
+      <button id="apkBtn" class="btn-ghost-amber btn-xs" title="Download Android APKs (V3 &amp; V4 Pro)" aria-label="Download Android APK">↓ APK</button>
       <div class="btn-group" role="group" aria-label="History">
         <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
         <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
@@ -545,6 +549,34 @@
         <p class="tiny" style="line-height:1.55;margin-top:8px">
           <strong>Roadmap:</strong> Dedicated Three.js 3D sets (including the planned <em>Oka Chinna Deepam</em> village scene and rigged-character module) are slated as a future engine layer.
         </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANDROID APK DOWNLOAD MODAL -->
+  <div class="modal-backdrop" id="apkModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="apkModalTitle">
+      <div class="modal-head">
+        <h2 id="apkModalTitle">Download Android APKs</h2>
+        <button id="closeApkModal" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="tiny" style="margin-bottom:12px;line-height:1.5">Both APKs include the bundled offline FFmpeg.wasm engine (~16 MB each) and use separate package IDs so you can install them <strong>side by side</strong>.</p>
+        <div class="apk-card featured">
+          <div>
+            <strong>Cinematic Studio V4 Pro</strong>
+            <span class="tiny">v4.0.0 · Keyframes, V2 PiP, Scopes, FX, EQ</span>
+          </div>
+          <a class="btn-primary btn-sm" href="https://github.com/CuberLookz/Cinematic-studio/releases/download/latest-apks/Cinematic-Studio-V4-Pro.apk" rel="noopener">Download APK</a>
+        </div>
+        <div class="apk-card">
+          <div>
+            <strong>Cinematic Studio V3 Classic</strong>
+            <span class="tiny">v3.0.0 · Lightweight classic editor</span>
+          </div>
+          <a class="btn-secondary btn-sm" href="https://github.com/CuberLookz/Cinematic-studio/releases/download/latest-apks/Cinematic-Studio-V3.apk" rel="noopener">Download APK</a>
+        </div>
+        <p class="tiny" style="margin-top:10px;line-height:1.45">Tip: On Android Chrome you can also install either version straight from the browser menu (<strong>Install app</strong>).</p>
       </div>
     </div>
   </div>

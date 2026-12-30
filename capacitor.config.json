@@ -1,6 +1,6 @@
 {
-  "appId": "com.cuberlookz.cinematicstudio",
-  "appName": "Cinematic Studio",
+  "appId": "com.cuberlookz.cinematicstudio.pro",
+  "appName": "Cinematic Studio Pro",
   "webDir": "dist",
   "backgroundColor": "#090a0c",
   "android": {

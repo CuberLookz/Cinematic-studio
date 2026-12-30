@@ -1,8 +1,8 @@
-name: Build Android APK
+name: Build Cinematic Studio V4 Pro APK
 
 on:
   push:
-    branches: [main]
+    branches: [v4-pro]
   workflow_dispatch:
 
 permissions:
@@ -29,16 +29,16 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Build debug APK
+      - name: Build V4 Pro debug APK
         working-directory: android
         run: ./gradlew assembleDebug
 
       - name: Rename APK artifact
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Cinematic-Studio-V3.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Cinematic-Studio-V4-Pro.apk
 
-      - name: Upload Android APK artifact
+      - name: Upload V4 Pro APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Cinematic-Studio-V3-APK
-          path: Cinematic-Studio-V3.apk
+          name: Cinematic-Studio-V4-Pro-APK
+          path: Cinematic-Studio-V4-Pro.apk
           retention-days: 30

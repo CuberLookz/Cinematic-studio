@@ -3,8 +3,9 @@ name: Publish Android APKs Release
 on:
   workflow_dispatch:
   push:
-    branches: [v3-android, v4-pro]
+    branches: [main, v3-android, v4-pro]
     paths:
+      - '.github/workflows/publish-apks.yml'
       - 'android/**'
       - 'capacitor.config.json'
       - 'src/**'
@@ -76,14 +77,12 @@ jobs:
       - name: Publish direct APK downloads to latest-apks release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if gh release view latest-apks >/dev/null 2>&1; then
             gh release upload latest-apks Cinematic-Studio-V3.apk Cinematic-Studio-V4-Pro.apk --clobber
           else
             gh release create latest-apks Cinematic-Studio-V3.apk Cinematic-Studio-V4-Pro.apk \
               --title "Cinematic Studio Android APKs (V3 & V4 Pro)" \
-              --notes "Direct one-tap Android APK downloads (both include offline FFmpeg.wasm and install side by side):
-
-- **Cinematic-Studio-V3.apk** (\`com.cuberlookz.cinematicstudio\`, v3.0.0)
-- **Cinematic-Studio-V4-Pro.apk** (\`com.cuberlookz.cinematicstudio.pro\`, v4.0.0)"
+              --notes "Direct one-tap Android APK downloads (offline FFmpeg.wasm bundled, install side by side): Cinematic-Studio-V3.apk (v3.0.0) and Cinematic-Studio-V4-Pro.apk (v4.0.0)."
           fi

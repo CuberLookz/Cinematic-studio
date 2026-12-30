@@ -1,4 +1,4 @@
-// Rock-solid local export engine: WebM master recording with full Web Audio mixing + FFmpeg.wasm MP4 transcode + PNG snapshot
+// Cinematic Studio V4 Pro — Native Android + Web Export Engine with V2 PiP, Overlays, EQ & Pan Audio Mix
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
@@ -6,14 +6,15 @@ import { Share } from '@capacitor/share';
 import {
   S,
   clamp,
-  clipDuration,
   computeExportDimensions,
   findClipAt,
   fmtTime,
   getAsset,
+  pipDuration,
   totalDuration,
 } from './state.js';
 import { drawCompositeFrame } from './renderer.js';
+import { createProAudioChain } from './pro-audio.js';
 
 function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
@@ -37,7 +38,6 @@ export async function downloadBlob(blob, filename) {
       directory: Directory.Cache,
       recursive: true,
     });
-    // Also mirror a copy to Documents when available so users can find it in Files
     try {
       await Filesystem.writeFile({
         path: `CinematicStudio/${filename}`,
@@ -45,9 +45,7 @@ export async function downloadBlob(blob, filename) {
         directory: Directory.Documents,
         recursive: true,
       });
-    } catch {
-      // Scoped storage may restrict Documents on some OEM builds; Share sheet covers saving
-    }
+    } catch {}
     await Share.share({
       title: filename,
       text: `Exported from Cinematic Studio: ${filename}`,
@@ -85,15 +83,12 @@ export async function loadFFmpegEngine({ onStatus, onProgress, onLog }) {
   return ff;
 }
 
-// Create a mixed Web Audio graph for voice-over, music (with loop/duck/fade), and video clips
 async function createAudioMix(dur) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
 
   const ac = new AC();
-  if (ac.state === 'suspended') {
-    await ac.resume().catch(() => {});
-  }
+  if (ac.state === 'suspended') await ac.resume().catch(() => {});
   const dest = ac.createMediaStreamDestination();
   const trackNodes = {};
 
@@ -104,29 +99,43 @@ async function createAudioMix(dur) {
     el.loop = kind === 'music' ? !!track.loop : false;
     el.currentTime = 0;
     await new Promise((res) => {
-      const done = () => res();
       if (el.readyState >= 2) return res();
-      el.addEventListener('canplay', done, { once: true });
-      el.addEventListener('error', done, { once: true });
-      setTimeout(done, 2500);
+      el.addEventListener('canplay', res, { once: true });
+      el.addEventListener('error', res, { once: true });
+      setTimeout(res, 2500);
     });
     const src = ac.createMediaElementSource(el);
-    const gain = ac.createGain();
-    const baseVol = clamp(Number(track.volume ?? (kind === 'music' ? 0.6 : 1)), 0, 2);
-    gain.gain.value = baseVol;
-    src.connect(gain).connect(dest);
-    trackNodes[kind] = { el, gain, baseVol, started: false, offset: Math.max(0, Number(track.offset) || 0), fadeOut: !!track.fadeOut, duck: !!track.duck };
+    const baseVol = clamp(Number(track.volume ?? (kind === 'music' ? 0.55 : 1)), 0, 2);
+    const chain = createProAudioChain(ac, src, dest, {
+      eqLow: track.eqLow,
+      eqMid: track.eqMid,
+      eqHigh: track.eqHigh,
+      pan: track.pan,
+      volume: baseVol,
+    });
+    trackNodes[kind] = {
+      el,
+      gain: chain.gain,
+      baseVol,
+      started: false,
+      offset: Math.max(0, Number(track.offset) || 0),
+      fadeOut: !!track.fadeOut,
+      duck: !!track.duck,
+    };
   };
 
   await attachTrack('voice', S.voice);
   await attachTrack('music', S.music);
 
-  // Also prepare per-asset video audio nodes so clip audio & volume are respected on export
+  // Prepare V1 and V2 video audio nodes
   const videoNodes = new Map();
-  const usedVideoAssets = new Set(
-    S.clips.map((c) => getAsset(c.assetId)).filter((a) => a && a.type === 'video' && a.url)
-  );
-  for (const a of usedVideoAssets) {
+  const usedIds = new Set();
+  for (const c of S.clips) usedIds.add(c.assetId);
+  for (const p of S.pipClips) usedIds.add(p.assetId);
+
+  for (const id of usedIds) {
+    const a = getAsset(id);
+    if (!a || a.type !== 'video' || !a.url) continue;
     try {
       const el = document.createElement('video');
       el.src = a.url;
@@ -143,14 +152,11 @@ async function createAudioMix(dur) {
       const gain = ac.createGain();
       gain.gain.value = 0;
       src.connect(gain).connect(dest);
-      videoNodes.set(a.id, { el, gain, asset: a });
-    } catch {
-      // Skip unreadable video audio cleanly
-    }
+      videoNodes.set(a.id, { el, gain });
+    } catch {}
   }
 
   const update = (t, activeClip) => {
-    // Voice-over trigger
     let voiceActive = false;
     const vn = trackNodes.voice;
     if (vn) {
@@ -169,16 +175,13 @@ async function createAudioMix(dur) {
       }
     }
 
-    // Music with optional ducking under voice-over + smooth ending fade-out
     const mn = trackNodes.music;
     if (mn) {
       const mt = t - mn.offset;
       if (mt >= 0) {
         let vol = mn.baseVol;
         if (mn.duck && voiceActive) vol *= 0.35;
-        if (mn.fadeOut && dur - t < 2.2) {
-          vol *= clamp((dur - t) / 2.2, 0, 1);
-        }
+        if (mn.fadeOut && dur - t < 2.2) vol *= clamp((dur - t) / 2.2, 0, 1);
         mn.gain.gain.setTargetAtTime(vol, ac.currentTime, 0.08);
         if (!mn.started || mn.el.paused) {
           mn.started = true;
@@ -188,11 +191,13 @@ async function createAudioMix(dur) {
       }
     }
 
-    // Active video clip audio
     for (const [id, node] of videoNodes.entries()) {
-      const isActive = activeClip && activeClip.assetId === id;
-      if (isActive) {
-        const vol = clamp(Number(activeClip.volume ?? 1), 0, 2);
+      const isV1 = activeClip && activeClip.assetId === id;
+      const activePip = S.pipClips.find(
+        (p) => p.assetId === id && t >= p.start && t <= p.start + pipDuration(p)
+      );
+      if (isV1 || activePip) {
+        const vol = isV1 ? clamp(Number(activeClip.volume ?? 1), 0, 2) : clamp(Number(activePip.volume ?? 0.5), 0, 2);
         node.gain.gain.setTargetAtTime(vol, ac.currentTime, 0.02);
       } else {
         node.gain.gain.setTargetAtTime(0, ac.currentTime, 0.02);
@@ -202,12 +207,8 @@ async function createAudioMix(dur) {
   };
 
   const stop = async () => {
-    for (const n of Object.values(trackNodes)) {
-      n.el.pause();
-    }
-    for (const n of videoNodes.values()) {
-      n.el.pause();
-    }
+    for (const n of Object.values(trackNodes)) n.el.pause();
+    for (const n of videoNodes.values()) n.el.pause();
     await ac.close().catch(() => {});
   };
 
@@ -242,17 +243,13 @@ export async function renderWebMMaster({ size, ratio, fps, bitrateMbps, fit, onP
     throw new Error('WebM recording is not supported in this browser.');
   }
 
-  const rec = new MediaRecorder(stream, {
-    mimeType: mime,
-    videoBitsPerSecond: bitrateMbps * 1_000_000,
-  });
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrateMbps * 1_000_000 });
   const chunks = [];
   rec.ondataavailable = (e) => {
     if (e.data && e.data.size > 0) chunks.push(e.data);
   };
   const stopped = new Promise((res) => (rec.onstop = res));
 
-  // Pre-seek first clip if video
   const first = findClipAt(0);
   if (first.clip) {
     const a = getAsset(first.clip.assetId);
@@ -260,16 +257,14 @@ export async function renderWebMMaster({ size, ratio, fps, bitrateMbps, fit, onP
       try {
         a.el.currentTime = first.clip.in || 0;
         await new Promise((r) => {
-          const done = () => r();
-          a.el.addEventListener('seeked', done, { once: true });
-          setTimeout(done, 400);
+          a.el.addEventListener('seeked', r, { once: true });
+          setTimeout(r, 400);
         });
       } catch {}
     }
   }
 
-  // Draw initial frame before starting recorder so frame 0 isn't blank
-  drawCompositeFrame(g, S.clips, first.index, first.local, ow, oh, fit, false);
+  drawCompositeFrame(g, S.clips, first.index, first.local, ow, oh, fit, false, 0, null);
   rec.start(250);
 
   const startMs = performance.now();
@@ -286,7 +281,6 @@ export async function renderWebMMaster({ size, ratio, fps, bitrateMbps, fit, onP
       const { index, clip, local } = info;
       const asset = clip ? getAsset(clip.assetId) : null;
 
-      // Keep active video element (and separate audio video node) synced
       if (asset?.type === 'video' && clip) {
         const speed = clamp(Number(clip.speed) || 1, 0.25, 4);
         const target = clip.in + local * speed;
@@ -313,20 +307,31 @@ export async function renderWebMMaster({ size, ratio, fps, bitrateMbps, fit, onP
         lastAssetId = null;
       }
 
+      // Sync active V2 PiP video assets
+      for (const p of S.pipClips) {
+        const pa = getAsset(p.assetId);
+        if (!pa || pa.type !== 'video') continue;
+        if (elapsed >= p.start && elapsed <= p.start + pipDuration(p)) {
+          const target = p.in + (elapsed - p.start);
+          if (Math.abs(pa.el.currentTime - target) > 0.35) {
+            try { pa.el.currentTime = target; } catch {}
+          }
+          if (pa.el.paused) pa.el.play().catch(() => {});
+        }
+      }
+
       if (mix) mix.update(elapsed, clip);
-      drawCompositeFrame(g, S.clips, index, local, ow, oh, fit, false);
+      drawCompositeFrame(g, S.clips, index, local, ow, oh, fit, false, elapsed, null);
 
       const pct = clamp((elapsed / dur) * 100, 0, 100);
       const remain = Math.max(0, dur - elapsed);
       onProgress?.(pct);
       onStatus?.(`Capturing master ${fmtTime(elapsed)} / ${fmtTime(dur)} · ~${Math.ceil(remain)}s left`);
-
       await new Promise((r) => setTimeout(r, Math.max(4, frameInterval)));
     }
 
-    // Final hold frame at end of timeline
     const endInfo = findClipAt(dur);
-    drawCompositeFrame(g, S.clips, endInfo.index, endInfo.local, ow, oh, fit, false);
+    drawCompositeFrame(g, S.clips, endInfo.index, endInfo.local, ow, oh, fit, false, dur, null);
     onProgress?.(100);
   } finally {
     S.assets.filter((x) => x.type === 'video').forEach((x) => {
@@ -414,7 +419,6 @@ export async function runExportPipeline({
     onStatus?.(`MP4 exported (${master.width}×${master.height}, ${(mp4Blob.size / 1_048_576).toFixed(1)} MB).`);
     return { width: master.width, height: master.height, format: 'MP4', sizeBytes: mp4Blob.size };
   } finally {
-    // Clean up MEMFS so repeated exports never leak RAM
     try { await ff.deleteFile(inName); } catch {}
     try { await ff.deleteFile(outName); } catch {}
   }
@@ -428,7 +432,7 @@ export function exportSnapshotPNG({ size, ratio, fit, filenameBase }) {
   c.height = oh;
   const g = c.getContext('2d');
   const info = findClipAt(S.playhead);
-  drawCompositeFrame(g, S.clips, info.index, info.local, ow, oh, fit, false);
+  drawCompositeFrame(g, S.clips, info.index, info.local, ow, oh, fit, false, S.playhead, null);
   const safeBase = (filenameBase || 'cinematic-frame')
     .toLowerCase()
     .replace(/[^a-z0-9-_]+/g, '-')

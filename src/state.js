@@ -1,4 +1,4 @@
-// Central studio state, presets, helpers, and undo/redo history
+// Cinematic Studio V4 Pro — Central state, presets, keyframes, overlays, PiP, markers & history
 
 export const MOTIONS = [
   { id: 'none', label: 'Static', short: 'Static' },
@@ -33,10 +33,53 @@ export const LOOKS = [
 ];
 
 export const CAPTION_STYLES = [
-  { id: 'subtitle', label: 'Cinema Subtitle' },
+  { id: 'subtitle', label: 'Subtitle' },
   { id: 'title', label: 'Bold Title' },
   { id: 'lower-third', label: 'Lower Third' },
-  { id: 'minimal', label: 'Clean Minimal' },
+  { id: 'minimal', label: 'Minimal' },
+];
+
+export const ATM_FX = [
+  { id: 'none', label: 'None' },
+  { id: 'dust', label: 'Dust Motes' },
+  { id: 'rain', label: 'Soft Rain' },
+  { id: 'snow', label: 'Falling Snow' },
+  { id: 'light-leak', label: 'Amber Light Leak' },
+  { id: 'bokeh', label: 'Warm Bokeh' },
+  { id: 'flare', label: 'Anamorphic Flare' },
+];
+
+export const BLEND_MODES = [
+  { id: 'source-over', label: 'Normal' },
+  { id: 'screen', label: 'Screen' },
+  { id: 'multiply', label: 'Multiply' },
+  { id: 'overlay', label: 'Overlay' },
+  { id: 'soft-light', label: 'Soft Light' },
+  { id: 'lighten', label: 'Lighten' },
+  { id: 'darken', label: 'Darken' },
+];
+
+export const TEXT_FONTS = [
+  { id: 'Inter', label: 'Inter Sans' },
+  { id: 'Playfair Display', label: 'Playfair Serif' },
+  { id: 'Bebas Neue', label: 'Bebas Poster' },
+  { id: 'JetBrains Mono', label: 'Mono Code' },
+];
+
+export const TEXT_ANIMS = [
+  { id: 'fade', label: 'Smooth Fade' },
+  { id: 'slide-up', label: 'Slide Up' },
+  { id: 'slide-left', label: 'Slide Left' },
+  { id: 'pop', label: 'Scale Pop' },
+  { id: 'typewriter', label: 'Typewriter' },
+  { id: 'none', label: 'Instant' },
+];
+
+export const EASING_TYPES = [
+  { id: 'ease-in-out', label: 'Ease In-Out' },
+  { id: 'ease-out', label: 'Ease Out' },
+  { id: 'ease-in', label: 'Ease In' },
+  { id: 'linear', label: 'Linear' },
 ];
 
 export const DEFAULT_CLIP_PROPS = {
@@ -54,21 +97,43 @@ export const DEFAULT_CLIP_PROPS = {
   brightness: 100,
   contrast: 100,
   saturation: 100,
+  temperature: 0, // -100 cool .. +100 warm
+  tint: 0, // -100 green .. +100 magenta
+  fadeMatte: 0, // 0..60 lifted blacks
+  glow: 0, // 0..100 soft bloom/halation
+  blur: 0, // 0..20 px
   vignette: 0,
   letterbox: false,
   grain: 0,
+  flipH: false,
+  flipV: false,
+  rotate: 0, // degrees
+  atmFx: 'none',
+  atmIntensity: 48,
+  keyframes: [], // [{ id, t (0..1), scale, x (-50..50), y (-50..50), rotate, opacity (0..1), easing }]
 };
 
 export const S = {
   assets: [],
   clips: [],
+  overlays: [], // independent timed text overlay clips on TEXT track
+  pipClips: [], // independent V2 picture-in-picture / B-roll clips
+  markers: [], // [{ id, time, label, color, kind: 'chapter'|'beat' }]
   selected: -1,
-  voice: null, // { id, name, url, file, el, duration, volume, muted, offset, peaks }
-  music: null, // { id, name, url, file, el, duration, volume, muted, loop, fadeOut, duck, offset, peaks }
+  selectedOverlay: -1,
+  selectedPip: -1,
+  selectedType: null, // 'clip' | 'overlay' | 'pip' | null
+  voice: null, // { id, name, url, file, el, duration, volume, muted, offset, peaks, eqLow, eqMid, eqHigh, pan }
+  music: null, // { id, name, url, file, el, duration, volume, muted, loop, fadeOut, duck, offset, peaks, eqLow, eqMid, eqHigh, pan, beats }
   playing: false,
   playhead: 0,
   started: 0,
   raf: 0,
+  playbackRate: 1,
+  loopPlayback: false,
+  previewScale: 1,
+  compareSplit: null, // null or 0..1
+  showScopes: false,
   ffmpeg: null,
   ffmpegLoaded: false,
   rendering: false,
@@ -107,10 +172,20 @@ export function fmtTimecode(t) {
 }
 
 export const getAsset = (id) => S.assets.find((a) => a.id === id);
-export const getClip = () => S.clips[S.selected] || null;
+export const getClip = () => (S.selected >= 0 ? S.clips[S.selected] || null : null);
+export const getOverlay = () => (S.selectedOverlay >= 0 ? S.overlays[S.selectedOverlay] || null : null);
+export const getPip = () => (S.selectedPip >= 0 ? S.pipClips[S.selectedPip] || null : null);
+
 export const clipSourceDuration = (c) => Math.max(0.1, (Number(c?.out) || 0) - (Number(c?.in) || 0));
 export const clipDuration = (c) => Math.max(0.1, clipSourceDuration(c) / clamp(Number(c?.speed) || 1, 0.25, 4));
-export const totalDuration = () => S.clips.reduce((acc, c) => acc + clipDuration(c), 0);
+export const pipDuration = (p) => Math.max(0.1, (Number(p?.out) || 0) - (Number(p?.in) || 0));
+
+export function totalDuration() {
+  const v1 = S.clips.reduce((acc, c) => acc + clipDuration(c), 0);
+  const ov = S.overlays.reduce((m, o) => Math.max(m, (o.start || 0) + (o.duration || 0)), 0);
+  const pip = S.pipClips.reduce((m, p) => Math.max(m, (p.start || 0) + pipDuration(p)), 0);
+  return Math.max(v1, ov > v1 && v1 > 0 ? ov : v1, pip > v1 && v1 > 0 ? pip : v1);
+}
 
 export function clipStartOf(index) {
   let acc = 0;
@@ -121,7 +196,8 @@ export function clipStartOf(index) {
 
 export function findClipAt(t) {
   if (!S.clips.length) return { index: -1, clip: null, local: 0, start: 0, dur: 0 };
-  const clamped = clamp(t, 0, totalDuration());
+  const v1Total = S.clips.reduce((a, c) => a + clipDuration(c), 0);
+  const clamped = clamp(t, 0, v1Total);
   let acc = 0;
   for (let i = 0; i < S.clips.length; i++) {
     const d = clipDuration(S.clips[i]);
@@ -132,7 +208,7 @@ export function findClipAt(t) {
   }
   const last = S.clips.length - 1;
   const d = clipDuration(S.clips[last]);
-  return { index: last, clip: S.clips[last], local: d, start: totalDuration() - d, dur: d };
+  return { index: last, clip: S.clips[last], local: d, start: v1Total - d, dur: d };
 }
 
 export function createClipFromAsset(asset, overrides = {}) {
@@ -146,14 +222,121 @@ export function createClipFromAsset(asset, overrides = {}) {
     out: Math.max(0.2, Math.round(rawDur * 100) / 100),
     ...DEFAULT_CLIP_PROPS,
     motion: S.motion,
+    keyframes: [],
     ...overrides,
   };
+}
+
+export function createOverlayClip(overrides = {}) {
+  return {
+    id: uid(),
+    text: 'New Title Overlay',
+    start: Math.max(0, Number(S.playhead) || 0),
+    duration: 3.0,
+    font: 'Inter',
+    size: 36,
+    color: '#ffffff',
+    bgColor: '#0a0b0e',
+    bgOpacity: 0.55,
+    posX: 50, // %
+    posY: 82, // %
+    style: 'subtitle',
+    anim: 'fade',
+    tracking: 0,
+    stroke: false,
+    ...overrides,
+  };
+}
+
+export function createPipClip(asset, overrides = {}) {
+  const isVideo = asset.type === 'video';
+  const rawDur = isVideo && Number.isFinite(asset.duration) && asset.duration > 0 ? Math.min(asset.duration, 10) : 4;
+  return {
+    id: uid(),
+    assetId: asset.id,
+    name: asset.name,
+    start: Math.max(0, Number(S.playhead) || 0),
+    in: 0,
+    out: Math.max(0.4, Math.round(rawDur * 100) / 100),
+    scale: 34, // % of canvas width
+    x: 82, // center %
+    y: 22, // center %
+    opacity: 0.96,
+    radius: 10,
+    border: true,
+    blendMode: 'source-over',
+    volume: 0.5,
+    ...overrides,
+  };
+}
+
+export function createMarker(time, label = 'Marker', kind = 'chapter') {
+  return {
+    id: uid(),
+    time: Math.max(0, Math.round(time * 100) / 100),
+    label,
+    color: kind === 'beat' ? '#4aa89b' : '#e5a23c',
+    kind,
+  };
+}
+
+export function applyEasing(t, easing = 'ease-in-out') {
+  const p = clamp(t, 0, 1);
+  switch (easing) {
+    case 'linear':
+      return p;
+    case 'ease-in':
+      return p * p * p;
+    case 'ease-out':
+      return 1 - Math.pow(1 - p, 3);
+    default:
+      return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  }
+}
+
+export function evaluateKeyframes(clip, localT) {
+  const kfs = Array.isArray(clip?.keyframes) ? clip.keyframes : [];
+  if (!kfs.length) return null;
+  const sorted = [...kfs].sort((a, b) => a.t - b.t);
+  const p = clamp(localT / clipDuration(clip), 0, 1);
+
+  if (sorted.length === 1 || p <= sorted[0].t) {
+    const k = sorted[0];
+    return { scale: k.scale ?? 1, x: k.x ?? 0, y: k.y ?? 0, rotate: k.rotate ?? 0, opacity: k.opacity ?? 1 };
+  }
+  const last = sorted[sorted.length - 1];
+  if (p >= last.t) {
+    return { scale: last.scale ?? 1, x: last.x ?? 0, y: last.y ?? 0, rotate: last.rotate ?? 0, opacity: last.opacity ?? 1 };
+  }
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const a = sorted[i];
+    const b = sorted[i + 1];
+    if (p >= a.t && p <= b.t) {
+      const span = Math.max(0.0001, b.t - a.t);
+      const u = applyEasing((p - a.t) / span, b.easing || a.easing || 'ease-in-out');
+      const lerp = (va, vb, def) => (va ?? def) + ((vb ?? def) - (va ?? def)) * u;
+      return {
+        scale: lerp(a.scale, b.scale, 1),
+        x: lerp(a.x, b.x, 0),
+        y: lerp(a.y, b.y, 0),
+        rotate: lerp(a.rotate, b.rotate, 0),
+        opacity: lerp(a.opacity, b.opacity, 1),
+      };
+    }
+  }
+  return null;
 }
 
 export function snapshotState() {
   return JSON.stringify({
     clips: S.clips,
+    overlays: S.overlays,
+    pipClips: S.pipClips,
+    markers: S.markers,
     selected: S.selected,
+    selectedOverlay: S.selectedOverlay,
+    selectedPip: S.selectedPip,
+    selectedType: S.selectedType,
     projectName: S.projectName,
   });
 }
@@ -183,7 +366,13 @@ export function applyHistoryStep(dir) {
   S.historyIndex = next;
   const data = JSON.parse(S.history[next]);
   S.clips = Array.isArray(data.clips) ? data.clips : [];
+  S.overlays = Array.isArray(data.overlays) ? data.overlays : [];
+  S.pipClips = Array.isArray(data.pipClips) ? data.pipClips : [];
+  S.markers = Array.isArray(data.markers) ? data.markers : [];
   S.selected = clamp(data.selected ?? -1, -1, S.clips.length - 1);
+  S.selectedOverlay = clamp(data.selectedOverlay ?? -1, -1, S.overlays.length - 1);
+  S.selectedPip = clamp(data.selectedPip ?? -1, -1, S.pipClips.length - 1);
+  S.selectedType = data.selectedType || (S.selected >= 0 ? 'clip' : null);
   if (data.projectName) S.projectName = data.projectName;
   return true;
 }

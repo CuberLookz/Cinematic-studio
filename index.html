@@ -8,15 +8,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Cinematic Studio">
-  <title>Cinematic Studio V3 — Local-First Video &amp; Motion Editor</title>
+  <title>Cinematic Studio V4 Pro — Keyframe Video, Color &amp; Motion Suite</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111317'/%3E%3Cpath d='M32 10 52 32 32 54 12 32Z' fill='none' stroke='%23e5a23c' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23e5a23c'/%3E%3C/svg%3E">
-  <meta name="description" content="Cinematic Studio V3 is a fast, private, local-first browser video editor with a precision multitrack timeline, eased Ken Burns motion, transitions, color grading, captions, audio waveforms, and in-browser MP4/WebM export via FFmpeg.wasm.">
+  <meta name="description" content="Cinematic Studio V4 Pro — local-first browser &amp; Android video editor with keyframes, V2 PiP compositing, timed animated text overlays, SRT subtitles, RGB scopes, atmosphere FX, beat detection, 3-band EQ, and offline MP4 export.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
@@ -25,7 +25,7 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">◈</span>
         <h1 class="brand-title">Cinematic Studio</h1>
-        <span class="brand-ver">V3</span>
+        <span class="brand-ver pro-badge">V4 PRO</span>
       </div>
       <span class="divider-v" aria-hidden="true"></span>
       <input id="projectName" class="project-name-input" type="text" value="Untitled Film" aria-label="Project name" spellcheck="false" title="Click to rename project">
@@ -36,24 +36,26 @@
     </div>
 
     <div class="topbar-right">
+      <button id="cmdBtn" class="ghost-btn hide-sm" title="Command Palette (Ctrl+K)" aria-label="Command palette">⌘K <span class="hide-md">Search</span></button>
       <div class="btn-group" role="group" aria-label="History">
         <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
         <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
       </div>
-      <button id="shortcutsBtn" class="ghost-btn" title="Keyboard shortcuts &amp; studio notes (?)" aria-label="Shortcuts and notes">? <span class="hide-sm">Help</span></button>
-      <button id="newBtn" class="ghost-btn hide-sm" title="Start a new project">New</button>
+      <button id="shortcutsBtn" class="ghost-btn" title="Shortcuts &amp; notes (?)" aria-label="Shortcuts and notes">?</button>
+      <button id="newBtn" class="ghost-btn hide-sm" title="New project">New</button>
       <button id="openBtn" class="ghost-btn" title="Open saved project JSON">Open</button>
-      <button id="saveBtn" class="ghost-btn" title="Save project JSON (EDL)">Save</button>
+      <button id="saveBtn" class="ghost-btn" title="Save project JSON">Save</button>
       <button id="exportBtn" class="btn-primary">Export</button>
       <input hidden id="projectFile" type="file" accept=".json,application/json">
+      <input hidden id="srtFile" type="file" accept=".srt,.vtt,text/plain">
     </div>
   </header>
 
   <main class="workspace" id="workspace">
-    <!-- LEFT: MEDIA LIBRARY & AUDIO -->
+    <!-- LEFT: MEDIA LIBRARY & PRO AUDIO -->
     <aside class="panel panel-left" aria-label="Media Library">
       <div class="panel-head">
-        <h2>Media Library</h2>
+        <h2>Media &amp; Tools</h2>
         <span class="meta-count" id="assetCount">0 items</span>
       </div>
 
@@ -63,11 +65,17 @@
           <strong>Drop media here</strong>
           <span class="tiny">Video · Images · Audio</span>
           <div class="dropzone-actions">
-            <button id="browse" class="btn-secondary btn-sm" type="button">Choose files</button>
+            <button id="browse" class="btn-secondary btn-sm" type="button">Files</button>
             <button id="demoBtn" class="btn-ghost-amber btn-sm" type="button">Try demo</button>
           </div>
         </div>
         <input hidden id="files" type="file" multiple accept="image/*,video/*,audio/*,.mkv,.mov,.m4a,.flac,.webp,.avif">
+
+        <div class="quick-gen-row">
+          <button id="openSlateBtn" class="btn-secondary btn-xs" type="button" title="Generate a cinema title card">＋ Slate</button>
+          <button id="addOverlayQuickBtn" class="btn-secondary btn-xs" type="button" title="Add timed text overlay">＋ Title</button>
+          <button id="importSrtBtn" class="btn-secondary btn-xs" type="button" title="Import SRT or VTT subtitles">SRT</button>
+        </div>
 
         <div id="relinkBanner" class="relink-banner" hidden>
           <div>
@@ -83,10 +91,10 @@
 
         <div class="audio-section">
           <div class="section-head">
-            <h3>Audio Tracks</h3>
+            <h3>Audio Mixer &amp; EQ</h3>
           </div>
 
-          <!-- Voice-over control card -->
+          <!-- Voice-over card -->
           <div class="audio-card" id="voiceCard">
             <div class="audio-card-top">
               <span class="track-pill pill-voice">VOICE</span>
@@ -109,10 +117,19 @@
                 <input id="voiceOffset" type="range" min="0" max="60" step="0.1" value="0">
                 <span class="mono-val" id="voiceOffsetVal">0.0s</span>
               </div>
+              <details class="eq-details">
+                <summary class="tiny">3-Band EQ &amp; Pan</summary>
+                <div class="eq-grid">
+                  <div class="slider-row"><label for="voiceEqLow">Low</label><input id="voiceEqLow" type="range" min="-12" max="12" step="1" value="0"><span class="mono-val" id="voiceEqLowVal">0dB</span></div>
+                  <div class="slider-row"><label for="voiceEqMid">Mid</label><input id="voiceEqMid" type="range" min="-12" max="12" step="1" value="0"><span class="mono-val" id="voiceEqMidVal">0dB</span></div>
+                  <div class="slider-row"><label for="voiceEqHigh">High</label><input id="voiceEqHigh" type="range" min="-12" max="12" step="1" value="0"><span class="mono-val" id="voiceEqHighVal">0dB</span></div>
+                  <div class="slider-row"><label for="voicePan">Pan</label><input id="voicePan" type="range" min="-1" max="1" step="0.1" value="0"><span class="mono-val" id="voicePanVal">C</span></div>
+                </div>
+              </details>
             </div>
           </div>
 
-          <!-- Music control card -->
+          <!-- Music card -->
           <div class="audio-card" id="musicCard">
             <div class="audio-card-top">
               <span class="track-pill pill-music">MUSIC</span>
@@ -132,9 +149,19 @@
               </div>
               <div class="toggle-row">
                 <label class="chip-toggle"><input id="musicLoop" type="checkbox" checked> Loop</label>
-                <label class="chip-toggle"><input id="musicFade" type="checkbox" checked> Fade out</label>
-                <label class="chip-toggle" title="Automatically lower music volume during voice-over"><input id="musicDuck" type="checkbox" checked> Duck</label>
+                <label class="chip-toggle"><input id="musicFade" type="checkbox" checked> Fade</label>
+                <label class="chip-toggle" title="Auto-duck music during voice-over"><input id="musicDuck" type="checkbox" checked> Duck</label>
+                <button id="detectBeatsBtn" class="btn-ghost-amber btn-xs" type="button" title="Analyze music and place beat markers on timeline">Beats</button>
               </div>
+              <details class="eq-details">
+                <summary class="tiny">3-Band EQ &amp; Pan</summary>
+                <div class="eq-grid">
+                  <div class="slider-row"><label for="musicEqLow">Low</label><input id="musicEqLow" type="range" min="-12" max="12" step="1" value="0"><span class="mono-val" id="musicEqLowVal">0dB</span></div>
+                  <div class="slider-row"><label for="musicEqMid">Mid</label><input id="musicEqMid" type="range" min="-12" max="12" step="1" value="0"><span class="mono-val" id="musicEqMidVal">0dB</span></div>
+                  <div class="slider-row"><label for="musicEqHigh">High</label><input id="musicEqHigh" type="range" min="-12" max="12" step="1" value="0"><span class="mono-val" id="musicEqHighVal">0dB</span></div>
+                  <div class="slider-row"><label for="musicPan">Pan</label><input id="musicPan" type="range" min="-1" max="1" step="0.1" value="0"><span class="mono-val" id="musicPanVal">C</span></div>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -144,7 +171,7 @@
       </div>
     </aside>
 
-    <!-- CENTER: MONITOR + TIMELINE -->
+    <!-- CENTER: MONITOR + MULTITRACK TIMELINE -->
     <section class="center-col" aria-label="Program Monitor and Timeline">
       <section class="panel monitor-panel">
         <div class="monitor-top">
@@ -153,25 +180,35 @@
             <span class="active-clip-badge" id="activeClipBadge">No clip</span>
           </div>
           <div class="monitor-controls">
+            <button id="compareBtn" class="icon-btn" title="Before/After grade split wipe (B)" aria-label="Toggle A/B compare" aria-pressed="false">◫</button>
+            <button id="scopesBtn" class="icon-btn" title="Toggle live RGB &amp; Luma Histogram scope (H)" aria-label="Toggle scopes" aria-pressed="false">▤</button>
             <select id="ratio" aria-label="Aspect ratio" title="Canvas aspect ratio">
-              <option value="16:9">16:9 Landscape</option>
-              <option value="9:16">9:16 Vertical</option>
-              <option value="1:1">1:1 Square</option>
-              <option value="4:5">4:5 Portrait</option>
-              <option value="21:9">21:9 Ultrawide</option>
+              <option value="16:9">16:9</option>
+              <option value="9:16">9:16</option>
+              <option value="1:1">1:1</option>
+              <option value="4:5">4:5</option>
+              <option value="21:9">21:9</option>
             </select>
-            <button id="guidesBtn" class="icon-btn" title="Toggle rule-of-thirds &amp; title safe guides" aria-label="Toggle safe guides" aria-pressed="false">⊞</button>
-            <button id="snapFrameBtn" class="icon-btn" title="Save current frame as PNG still" aria-label="Save frame snapshot">◉</button>
+            <button id="guidesBtn" class="icon-btn" title="Safe guides &amp; rule of thirds" aria-label="Toggle safe guides" aria-pressed="false">⊞</button>
+            <button id="snapFrameBtn" class="icon-btn" title="Save frame as PNG" aria-label="Save frame snapshot">◉</button>
             <button id="fullscreenBtn" class="icon-btn" title="Fullscreen preview" aria-label="Fullscreen preview">⛶</button>
           </div>
         </div>
 
         <div class="monitor-stage" id="monitorStage">
           <canvas id="screen" width="960" height="540"></canvas>
+
+          <div class="scope-overlay" id="scopeOverlay" hidden>
+            <div class="scope-head"><span>RGB / LUMA</span></div>
+            <canvas id="scopeCanvas" width="180" height="86"></canvas>
+          </div>
+
+          <input id="compareSlider" class="compare-slider" type="range" min="0" max="100" value="50" aria-label="A/B compare split" hidden>
+
           <div class="monitor-empty" id="empty">
             <div class="empty-aperture" aria-hidden="true">◈</div>
-            <p class="empty-heading">Ready to cut your film</p>
-            <p class="tiny">Import videos or images, or launch the built-in cinematic demo scene.</p>
+            <p class="empty-heading">Cinematic Studio V4 Pro</p>
+            <p class="tiny">Keyframes, V2 PiP, animated titles, RGB scopes, atmosphere FX &amp; offline MP4 export.</p>
             <div class="empty-actions">
               <button id="emptyBrowse" class="btn-secondary btn-sm" type="button">Import Media</button>
               <button id="emptyDemo" class="btn-primary btn-sm" type="button">Load Demo Scene</button>
@@ -185,29 +222,35 @@
           </div>
           <div class="transport-center">
             <button id="startBtn" class="icon-btn" title="Jump to start (Home)" aria-label="Jump to start">|◀</button>
-            <button id="back" class="icon-btn" title="Previous clip (Up/PageUp)" aria-label="Previous clip">◀</button>
+            <button id="back" class="icon-btn" title="Previous clip" aria-label="Previous clip">◀</button>
             <button id="play" class="play-btn" title="Play / Pause (Space)" aria-label="Play">▶</button>
-            <button id="forward" class="icon-btn" title="Next clip (Down/PageDown)" aria-label="Next clip">▶</button>
+            <button id="forward" class="icon-btn" title="Next clip" aria-label="Next clip">▶</button>
             <button id="endBtn" class="icon-btn" title="Jump to end (End)" aria-label="Jump to end">▶|</button>
+            <button id="loopBtn" class="icon-btn" title="Toggle loop playback (L)" aria-label="Loop playback" aria-pressed="false">↻</button>
           </div>
           <div class="transport-right">
-            <span class="tiny mono" id="frameInfo">16:9</span>
+            <select id="playbackRateSel" class="rate-select" aria-label="Playback speed" title="Preview playback speed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+            <button id="markerBtn" class="btn-secondary btn-xs" title="Drop chapter marker at playhead (M)">⚑</button>
           </div>
         </div>
       </section>
 
-      <!-- PRECISION MULTITRACK TIMELINE -->
-      <section class="panel timeline-panel" aria-label="Timeline">
+      <!-- PRECISION MULTITRACK TIMELINE (TEXT, V2 PiP, V1, VOICE, MUSIC) -->
+      <section class="panel timeline-panel pro-timeline" aria-label="Timeline">
         <div class="timeline-head">
           <div class="tl-tools-left">
-            <button id="addClip" class="btn-secondary btn-xs" title="Add latest visual media to timeline">＋ Add</button>
+            <button id="addClip" class="btn-secondary btn-xs" title="Add latest visual media to V1">＋ V1</button>
+            <button id="addPipBtn" class="btn-secondary btn-xs" title="Add latest visual media as V2 PiP / B-Roll">＋ PiP</button>
             <button id="split" class="btn-secondary btn-xs" title="Split clip at playhead (S)">✂ Split</button>
-            <button id="duplicateBtn" class="btn-secondary btn-xs" title="Duplicate selected clip (D)">⧉ Duplicate</button>
-            <button id="remove" class="btn-secondary btn-xs danger-text" title="Delete selected clip (Delete)">Delete</button>
+            <button id="duplicateBtn" class="btn-secondary btn-xs" title="Duplicate selected clip (D)">⧉ Dup</button>
+            <button id="remove" class="btn-secondary btn-xs danger-text" title="Delete selected item (Delete)">Del</button>
             <span class="divider-v" aria-hidden="true"></span>
-            <label class="chip-toggle" title="Snap trim &amp; playhead to clip edges">
-              <input id="snapToggle" type="checkbox" checked> Snap
-            </label>
+            <label class="chip-toggle" title="Snap playhead and edges"><input id="snapToggle" type="checkbox" checked> Snap</label>
           </div>
 
           <div class="tl-tools-right">
@@ -226,11 +269,17 @@
             </div>
 
             <div class="tracks">
+              <div class="track track-overlay">
+                <div class="track-label"><span class="track-dot dot-text"></span>TEXT</div>
+                <div class="lane" id="overlayLane"><span class="lane-placeholder-sm">Timed title overlays &amp; SRT subtitles</span></div>
+              </div>
+              <div class="track track-pip">
+                <div class="track-label"><span class="track-dot dot-pip"></span>V2 PiP</div>
+                <div class="lane" id="pipLane"><span class="lane-placeholder-sm">B-Roll / Picture-in-Picture / Blend layers</span></div>
+              </div>
               <div class="track">
-                <div class="track-label"><span class="track-dot dot-video"></span>VIDEO</div>
-                <div class="lane" id="videoLane">
-                  <span class="lane-placeholder">Clips appear here — drag to reorder, drag edges to trim</span>
-                </div>
+                <div class="track-label"><span class="track-dot dot-video"></span>V1</div>
+                <div class="lane" id="videoLane"><span class="lane-placeholder">Clips appear here — drag to reorder, drag edges to trim</span></div>
               </div>
               <div class="track track-audio">
                 <div class="track-label"><span class="track-dot dot-voice"></span>VOICE</div>
@@ -260,17 +309,19 @@
       </section>
     </section>
 
-    <!-- RIGHT: CONTEXT INSPECTOR -->
-    <aside class="panel panel-right" aria-label="Clip Inspector">
-      <div class="inspector-tabs" role="tablist">
+    <!-- RIGHT: PRO 5-TAB INSPECTOR -->
+    <aside class="panel panel-right" aria-label="Inspector">
+      <div class="inspector-tabs tabs-5" role="tablist">
         <button class="insp-tab active" role="tab" aria-selected="true" data-tab="clip">Clip</button>
-        <button class="insp-tab" role="tab" aria-selected="false" data-tab="look">Look</button>
+        <button class="insp-tab" role="tab" aria-selected="false" data-tab="motion">Motion</button>
+        <button class="insp-tab" role="tab" aria-selected="false" data-tab="color">Color</button>
+        <button class="insp-tab" role="tab" aria-selected="false" data-tab="fx">FX</button>
         <button class="insp-tab" role="tab" aria-selected="false" data-tab="text">Text</button>
       </div>
 
       <div class="panel-scroll inspector-body" id="inspectorBody">
         <div class="inspector-empty" id="inspectorEmpty">
-          <p class="muted">Select a clip on the timeline to adjust trim, motion, transitions, color grading, and titles.</p>
+          <p class="muted">Select a clip, overlay, or PiP layer to adjust keyframes, color grading, atmosphere FX, and titles.</p>
         </div>
 
         <div id="inspectorFields" hidden>
@@ -282,18 +333,9 @@
             </div>
 
             <div class="prop-grid-3">
-              <div class="field">
-                <label for="trimIn">In (s)</label>
-                <input id="trimIn" type="number" min="0" step="0.1" value="0">
-              </div>
-              <div class="field">
-                <label for="trimOut">Out (s)</label>
-                <input id="trimOut" type="number" min="0.2" step="0.1" value="5">
-              </div>
-              <div class="field">
-                <label>Duration</label>
-                <div class="readout-box" id="clipDurReadout">5.0s</div>
-              </div>
+              <div class="field"><label for="trimIn">In (s)</label><input id="trimIn" type="number" min="0" step="0.1" value="0"></div>
+              <div class="field"><label for="trimOut">Out (s)</label><input id="trimOut" type="number" min="0.2" step="0.1" value="5"></div>
+              <div class="field"><label>Duration</label><div class="readout-box" id="clipDurReadout">5.0s</div></div>
             </div>
 
             <div class="prop-grid">
@@ -319,13 +361,6 @@
             <div class="section-sep"></div>
 
             <div class="field">
-              <label>Camera Motion <span class="tiny">(eased 2.5D)</span></label>
-              <div class="preset-grid" id="motionTabs"></div>
-            </div>
-
-            <div class="section-sep"></div>
-
-            <div class="field">
               <label for="transition">Transition into clip</label>
               <select id="transition"></select>
             </div>
@@ -337,14 +372,61 @@
 
             <div class="section-sep"></div>
 
+            <label class="eyebrow-lbl">Transform &amp; Flip</label>
+            <div class="row-actions-3">
+              <button id="flipHBtn" class="btn-secondary btn-xs" type="button">Flip H</button>
+              <button id="flipVBtn" class="btn-secondary btn-xs" type="button">Flip V</button>
+              <button id="rotate90Btn" class="btn-secondary btn-xs" type="button">Rotate 90°</button>
+            </div>
+
+            <div class="section-sep"></div>
+
             <div class="row-actions">
-              <button id="leftBtn" class="btn-secondary btn-xs" title="Move clip earlier">← Earlier</button>
-              <button id="rightBtn" class="btn-secondary btn-xs" title="Move clip later">Later →</button>
+              <button id="leftBtn" class="btn-secondary btn-xs" type="button">← Earlier</button>
+              <button id="rightBtn" class="btn-secondary btn-xs" type="button">Later →</button>
             </div>
           </div>
 
-          <!-- TAB: LOOK & COLOR -->
-          <div class="tab-pane" data-pane="look" hidden>
+          <!-- TAB: MOTION & KEYFRAMES -->
+          <div class="tab-pane" data-pane="motion" hidden>
+            <div class="field">
+              <label>Motion Presets <span class="tiny">(2.5D eased)</span></label>
+              <div class="preset-grid" id="motionTabs"></div>
+            </div>
+
+            <div class="section-sep"></div>
+
+            <div class="label-row">
+              <label>Property Keyframes</label>
+              <button id="addKfBtn" class="btn-ghost-amber btn-xs" type="button" title="Add keyframe at playhead (K)">＋ Add KF</button>
+            </div>
+            <p class="tiny" style="margin-bottom:8px">Animate Scale, X/Y position, Rotation &amp; Opacity smoothly across this clip.</p>
+
+            <div class="kf-list" id="kfList"></div>
+
+            <div id="kfEditor" class="kf-editor" hidden>
+              <div class="slider-stack">
+                <div class="slider-row"><label for="kfScale">Scale</label><input id="kfScale" type="range" min="0.5" max="2.5" step="0.02" value="1"><span class="mono-val" id="kfScaleVal">1.0×</span></div>
+                <div class="slider-row"><label for="kfX">Pos X</label><input id="kfX" type="range" min="-45" max="45" step="1" value="0"><span class="mono-val" id="kfXVal">0%</span></div>
+                <div class="slider-row"><label for="kfY">Pos Y</label><input id="kfY" type="range" min="-45" max="45" step="1" value="0"><span class="mono-val" id="kfYVal">0%</span></div>
+                <div class="slider-row"><label for="kfRot">Rotate</label><input id="kfRot" type="range" min="-45" max="45" step="1" value="0"><span class="mono-val" id="kfRotVal">0°</span></div>
+                <div class="slider-row"><label for="kfOp">Opacity</label><input id="kfOp" type="range" min="0" max="1" step="0.05" value="1"><span class="mono-val" id="kfOpVal">100%</span></div>
+              </div>
+              <div class="field" style="margin-top:8px">
+                <label for="kfEase">Easing</label>
+                <select id="kfEase">
+                  <option value="ease-in-out">Ease In-Out</option>
+                  <option value="ease-out">Ease Out</option>
+                  <option value="ease-in">Ease In</option>
+                  <option value="linear">Linear</option>
+                </select>
+              </div>
+              <button id="delKfBtn" class="btn-secondary btn-xs danger-text full-btn" type="button">Delete selected keyframe</button>
+            </div>
+          </div>
+
+          <!-- TAB: PRO COLOR GRADING -->
+          <div class="tab-pane" data-pane="color" hidden>
             <div class="field">
               <div class="label-row">
                 <label>Cinema Look</label>
@@ -356,36 +438,21 @@
             <div class="section-sep"></div>
 
             <div class="slider-stack">
-              <div class="slider-row">
-                <label for="brightness">Exposure</label>
-                <input id="brightness" type="range" min="50" max="150" step="1" value="100">
-                <span class="mono-val" id="brightnessVal">100</span>
-              </div>
-              <div class="slider-row">
-                <label for="contrast">Contrast</label>
-                <input id="contrast" type="range" min="50" max="180" step="1" value="100">
-                <span class="mono-val" id="contrastVal">100</span>
-              </div>
-              <div class="slider-row">
-                <label for="saturation">Saturation</label>
-                <input id="saturation" type="range" min="0" max="200" step="1" value="100">
-                <span class="mono-val" id="saturationVal">100</span>
-              </div>
+              <div class="slider-row"><label for="brightness">Exposure</label><input id="brightness" type="range" min="50" max="150" step="1" value="100"><span class="mono-val" id="brightnessVal">100</span></div>
+              <div class="slider-row"><label for="contrast">Contrast</label><input id="contrast" type="range" min="50" max="180" step="1" value="100"><span class="mono-val" id="contrastVal">100</span></div>
+              <div class="slider-row"><label for="saturation">Saturation</label><input id="saturation" type="range" min="0" max="200" step="1" value="100"><span class="mono-val" id="saturationVal">100</span></div>
+              <div class="slider-row"><label for="temperature">Temp</label><input id="temperature" type="range" min="-100" max="100" step="2" value="0"><span class="mono-val" id="temperatureVal">0</span></div>
+              <div class="slider-row"><label for="tint">Tint</label><input id="tint" type="range" min="-100" max="100" step="2" value="0"><span class="mono-val" id="tintVal">0</span></div>
+              <div class="slider-row"><label for="fadeMatte">Matte</label><input id="fadeMatte" type="range" min="0" max="60" step="1" value="0"><span class="mono-val" id="fadeMatteVal">0</span></div>
             </div>
 
             <div class="section-sep"></div>
 
             <div class="slider-stack">
-              <div class="slider-row">
-                <label for="vignette">Vignette</label>
-                <input id="vignette" type="range" min="0" max="100" step="1" value="0">
-                <span class="mono-val" id="vignetteVal">0%</span>
-              </div>
-              <div class="slider-row">
-                <label for="grain">35mm Grain</label>
-                <input id="grain" type="range" min="0" max="100" step="1" value="0">
-                <span class="mono-val" id="grainVal">0%</span>
-              </div>
+              <div class="slider-row"><label for="glow">Halation</label><input id="glow" type="range" min="0" max="100" step="1" value="0"><span class="mono-val" id="glowVal">0%</span></div>
+              <div class="slider-row"><label for="vignette">Vignette</label><input id="vignette" type="range" min="0" max="100" step="1" value="0"><span class="mono-val" id="vignetteVal">0%</span></div>
+              <div class="slider-row"><label for="grain">35mm Grain</label><input id="grain" type="range" min="0" max="100" step="1" value="0"><span class="mono-val" id="grainVal">0%</span></div>
+              <div class="slider-row"><label for="blur">Blur</label><input id="blur" type="range" min="0" max="16" step="0.5" value="0"><span class="mono-val" id="blurVal">0px</span></div>
             </div>
 
             <label class="switch-row">
@@ -393,30 +460,102 @@
               <input id="letterbox" type="checkbox">
             </label>
 
-            <button id="applyLookAll" class="btn-secondary btn-sm full-btn" type="button">Apply look to all clips</button>
+            <button id="applyLookAll" class="btn-secondary btn-sm full-btn" type="button">Apply grade to all clips</button>
           </div>
 
-          <!-- TAB: TEXT / CAPTIONS -->
-          <div class="tab-pane" data-pane="text" hidden>
+          <!-- TAB: ATMOSPHERE FX & V2 PiP -->
+          <div class="tab-pane" data-pane="fx" hidden>
             <div class="field">
-              <label for="caption">Title / subtitle text</label>
-              <textarea id="caption" rows="3" placeholder="Write scene caption or title…"></textarea>
+              <label>Atmosphere FX Overlay <span class="tiny">(clip)</span></label>
+              <div class="preset-grid" id="atmFxGrid"></div>
+            </div>
+            <div class="slider-row" id="atmIntRow">
+              <label for="atmIntensity">Intensity</label>
+              <input id="atmIntensity" type="range" min="0" max="100" step="1" value="48">
+              <span class="mono-val" id="atmIntensityVal">48%</span>
             </div>
 
-            <div class="field">
-              <label for="textStyle">Style preset</label>
-              <select id="textStyle"></select>
-            </div>
+            <div class="section-sep"></div>
 
-            <div class="prop-grid">
-              <div class="field">
-                <label for="textPos">Position</label>
-                <select id="textPos">
-                  <option value="bottom">Bottom</option>
-                  <option value="center">Center</option>
-                  <option value="top">Top</option>
-                </select>
+            <div class="label-row">
+              <label>V2 PiP / B-Roll Layer</label>
+              <button id="delPipBtn" class="text-btn danger-text" type="button" hidden>Remove</button>
+            </div>
+            <div id="pipEmptyNote" class="tiny">Click <strong>＋ PiP</strong> on the timeline (or the <strong>P</strong> button on any media item) to layer a B-Roll / overlay clip.</div>
+            <div id="pipEditor" hidden>
+              <div class="prop-grid">
+                <div class="field"><label for="pipStart">Start (s)</label><input id="pipStart" type="number" min="0" step="0.1" value="0"></div>
+                <div class="field"><label for="pipDur">Length (s)</label><input id="pipDur" type="number" min="0.4" step="0.1" value="4"></div>
               </div>
+              <div class="slider-stack">
+                <div class="slider-row"><label for="pipScale">Scale</label><input id="pipScale" type="range" min="10" max="120" step="1" value="34"><span class="mono-val" id="pipScaleVal">34%</span></div>
+                <div class="slider-row"><label for="pipX">Pos X</label><input id="pipX" type="range" min="0" max="100" step="1" value="82"><span class="mono-val" id="pipXVal">82%</span></div>
+                <div class="slider-row"><label for="pipY">Pos Y</label><input id="pipY" type="range" min="0" max="100" step="1" value="22"><span class="mono-val" id="pipYVal">22%</span></div>
+                <div class="slider-row"><label for="pipOpacity">Opacity</label><input id="pipOpacity" type="range" min="0" max="1" step="0.05" value="0.96"><span class="mono-val" id="pipOpacityVal">96%</span></div>
+                <div class="slider-row"><label for="pipRadius">Radius</label><input id="pipRadius" type="range" min="0" max="60" step="1" value="10"><span class="mono-val" id="pipRadiusVal">10px</span></div>
+              </div>
+              <div class="field" style="margin-top:8px">
+                <label for="pipBlend">Blend mode</label>
+                <select id="pipBlend"></select>
+              </div>
+              <label class="switch-row">
+                <span>Amber frame border</span>
+                <input id="pipBorder" type="checkbox" checked>
+              </label>
+            </div>
+          </div>
+
+          <!-- TAB: TEXT & TIMED OVERLAYS -->
+          <div class="tab-pane" data-pane="text" hidden>
+            <div class="label-row">
+              <label>Timed Title Overlays</label>
+              <button id="addOverlayBtn" class="btn-ghost-amber btn-xs" type="button">＋ Add</button>
+            </div>
+
+            <div id="overlayEditor" class="overlay-editor" hidden>
+              <div class="field">
+                <label for="ovText">Overlay text</label>
+                <textarea id="ovText" rows="2" placeholder="Enter title or subtitle…"></textarea>
+              </div>
+              <div class="prop-grid">
+                <div class="field"><label for="ovStart">Start (s)</label><input id="ovStart" type="number" min="0" step="0.1" value="0"></div>
+                <div class="field"><label for="ovDur">Dur (s)</label><input id="ovDur" type="number" min="0.4" step="0.1" value="3"></div>
+              </div>
+              <div class="prop-grid">
+                <div class="field"><label for="ovFont">Font</label><select id="ovFont"></select></div>
+                <div class="field"><label for="ovAnim">Animation</label><select id="ovAnim"></select></div>
+              </div>
+              <div class="prop-grid">
+                <div class="field"><label for="ovStyle">Style</label><select id="ovStyle"></select></div>
+                <div class="field"><label for="ovColor">Color</label><input id="ovColor" type="color" value="#ffffff"></div>
+              </div>
+              <div class="slider-stack">
+                <div class="slider-row"><label for="ovSize">Size</label><input id="ovSize" type="range" min="16" max="96" step="1" value="36"><span class="mono-val" id="ovSizeVal">36</span></div>
+                <div class="slider-row"><label for="ovX">Pos X</label><input id="ovX" type="range" min="5" max="95" step="1" value="50"><span class="mono-val" id="ovXVal">50%</span></div>
+                <div class="slider-row"><label for="ovY">Pos Y</label><input id="ovY" type="range" min="5" max="95" step="1" value="82"><span class="mono-val" id="ovYVal">82%</span></div>
+                <div class="slider-row"><label for="ovBgOp">Backdrop</label><input id="ovBgOp" type="range" min="0" max="1" step="0.05" value="0.55"><span class="mono-val" id="ovBgOpVal">55%</span></div>
+              </div>
+              <label class="switch-row"><span>Dark outline stroke</span><input id="ovStroke" type="checkbox"></label>
+              <button id="delOverlayBtn" class="btn-secondary btn-xs danger-text full-btn" type="button">Delete overlay</button>
+              <div class="section-sep"></div>
+            </div>
+
+            <div class="row-actions" style="margin-bottom:10px">
+              <button id="importSrtBtn2" class="btn-secondary btn-xs" type="button">Import SRT/VTT</button>
+              <button id="exportSrtBtn" class="btn-secondary btn-xs" type="button">Export SRT</button>
+            </div>
+
+            <div class="section-sep"></div>
+
+            <div class="field">
+              <label for="caption">Inline clip caption <span class="tiny">(V1 clip)</span></label>
+              <textarea id="caption" rows="2" placeholder="Optional caption attached to clip…"></textarea>
+            </div>
+            <div class="prop-grid">
+              <div class="field"><label for="textStyle">Style</label><select id="textStyle"></select></div>
+              <div class="field"><label for="textPos">Position</label><select id="textPos"><option value="bottom">Bottom</option><option value="center">Center</option><option value="top">Top</option></select></div>
+            </div>
+            <div class="prop-grid">
               <div class="field">
                 <label for="textColor">Color</label>
                 <div class="color-row">
@@ -428,20 +567,47 @@
                   </div>
                 </div>
               </div>
+              <div class="field">
+                <label for="textSize">Size <span class="mono-val inline" id="textSizeVal">38</span></label>
+                <input id="textSize" type="range" min="16" max="88" step="1" value="38">
+              </div>
             </div>
-
-            <div class="slider-row">
-              <label for="textSize">Size</label>
-              <input id="textSize" type="range" min="16" max="88" step="1" value="38">
-              <span class="mono-val" id="textSizeVal">38</span>
-            </div>
-
-            <p class="tiny" style="margin-top:8px">Captions scale proportionally across 720p, 1080p, 2K, and 4K exports with automatic line wrapping and gentle fade in/out.</p>
           </div>
         </div>
       </div>
     </aside>
   </main>
+
+  <!-- COMMAND PALETTE MODAL (Ctrl+K) -->
+  <div class="modal-backdrop" id="cmdModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="cmd-input-wrap">
+        <input id="cmdInput" type="text" placeholder="Type a command, look, FX, or action…" autocomplete="off">
+      </div>
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
+  <!-- SLATE TITLE CARD GENERATOR MODAL -->
+  <div class="modal-backdrop" id="slateModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="slateTitle">
+      <div class="modal-head">
+        <h2 id="slateTitle">Generate Title Slate Card</h2>
+        <button id="closeSlateModal" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="slateMainText">Headline</label><input id="slateMainText" type="text" value="ACT I"></div>
+        <div class="field"><label for="slateSubText">Subtitle</label><input id="slateSubText" type="text" value="THE BEGINNING"></div>
+        <div class="field"><label for="slateTheme">Cinema Theme</label><select id="slateTheme"></select></div>
+        <div class="field"><label for="slateDur">Duration (sec)</label><input id="slateDur" type="number" min="1" max="15" step="0.5" value="3.5"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="cancelSlateBtn" class="btn-secondary" type="button">Cancel</button>
+        <div class="spacer"></div>
+        <button id="createSlateBtn" class="btn-primary" type="button">Add to timeline</button>
+      </div>
+    </div>
+  </div>
 
   <!-- EXPORT MODAL -->
   <div class="modal-backdrop" id="exportModal" hidden>
@@ -454,7 +620,7 @@
         <div class="export-summary">
           <div><span class="tiny">Output</span><strong class="mono" id="exportDimPreview">1920×1080</strong></div>
           <div><span class="tiny">Duration</span><strong class="mono" id="exportDurPreview">00:00.0</strong></div>
-          <div><span class="tiny">Clips</span><strong class="mono" id="exportClipsPreview">0</strong></div>
+          <div><span class="tiny">Layers</span><strong class="mono" id="exportClipsPreview">0</strong></div>
         </div>
 
         <div class="prop-grid">
@@ -477,35 +643,15 @@
         </div>
 
         <div class="prop-grid-3">
-          <div class="field">
-            <label for="fps">Frame rate</label>
-            <select id="fps">
-              <option value="24">24 fps</option>
-              <option value="30" selected>30 fps</option>
-              <option value="60">60 fps</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="quality">Bitrate</label>
-            <select id="quality">
-              <option value="5">Standard (5 Mbps)</option>
-              <option value="8" selected>High (8 Mbps)</option>
-              <option value="14">Master (14 Mbps)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="fit">Media fit</label>
-            <select id="fit">
-              <option value="cover" selected>Fill / crop</option>
-              <option value="contain">Fit inside</option>
-            </select>
-          </div>
+          <div class="field"><label for="fps">Frame rate</label><select id="fps"><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></div>
+          <div class="field"><label for="quality">Bitrate</label><select id="quality"><option value="5">Standard (5 Mbps)</option><option value="8" selected>High (8 Mbps)</option><option value="14">Master (14 Mbps)</option></select></div>
+          <div class="field"><label for="fit">Media fit</label><select id="fit"><option value="cover" selected>Fill / crop</option><option value="contain">Fit inside</option></select></div>
         </div>
 
         <div class="engine-box" id="engineBox">
           <div>
             <strong id="engineTitle">FFmpeg.wasm MP4 Engine</strong>
-            <p class="tiny" id="renderStatus">Processed privately in your browser. Loaded on demand (~31 MB).</p>
+            <p class="tiny" id="renderStatus">Processed privately on your device. Bundled offline in Android APK.</p>
           </div>
           <button id="loadFFmpeg" class="btn-secondary btn-xs" type="button">Preload</button>
         </div>
@@ -527,31 +673,32 @@
     </div>
   </div>
 
-  <!-- HELP / SHORTCUTS & NOTES MODAL -->
+  <!-- HELP / SHORTCUTS -->
   <div class="modal-backdrop" id="helpModal" hidden>
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
       <div class="modal-head">
-        <h2 id="helpModalTitle">Shortcuts &amp; Studio Notes</h2>
+        <h2 id="helpModalTitle">V4 Pro Shortcuts &amp; Notes</h2>
         <button id="closeHelpModal" class="icon-btn" aria-label="Close">×</button>
       </div>
       <div class="modal-body">
         <div class="shortcut-grid">
+          <kbd>Ctrl / ⌘ + K</kbd><span>Command Palette</span>
           <kbd>Space</kbd><span>Play / Pause</span>
           <kbd>← / →</kbd><span>Step 0.5s (Shift: 2s)</span>
           <kbd>S</kbd><span>Split clip at playhead</span>
           <kbd>D</kbd><span>Duplicate selected clip</span>
-          <kbd>Delete</kbd><span>Delete selected clip</span>
-          <kbd>Ctrl / ⌘ + Z</kbd><span>Undo</span>
-          <kbd>Ctrl / ⌘ + Shift + Z</kbd><span>Redo</span>
-          <kbd>Home / End</kbd><span>Jump to start / end</span>
-          <kbd>?</kbd><span>Toggle this guide</span>
+          <kbd>K</kbd><span>Add motion keyframe</span>
+          <kbd>M</kbd><span>Drop chapter marker</span>
+          <kbd>[ / ]</kbd><span>Jump prev / next marker</span>
+          <kbd>B</kbd><span>Toggle A/B grade compare</span>
+          <kbd>H</kbd><span>Toggle RGB Histogram scope</span>
+          <kbd>L</kbd><span>Toggle loop playback</span>
+          <kbd>Delete</kbd><span>Delete selected item</span>
+          <kbd>Ctrl / ⌘ + Z</kbd><span>Undo (Shift: Redo)</span>
         </div>
         <div class="section-sep"></div>
         <p class="tiny" style="line-height:1.55">
-          <strong>Local-first privacy:</strong> All media, audio waveforms, grading, and MP4 encoding stay on your device — nothing is uploaded. Saved project files store a JSON edit decision list (re-import matching media when reopening).
-        </p>
-        <p class="tiny" style="line-height:1.55;margin-top:8px">
-          <strong>Roadmap:</strong> Dedicated Three.js 3D sets (including the planned <em>Oka Chinna Deepam</em> village scene and rigged-character module) are slated as a future engine layer.
+          <strong>Branch note:</strong> V4 Pro runs safely on branch <code>v4-pro</code> without disturbing V3 Web (<code>main</code>) or V3 Android (<code>v3-android</code>).
         </p>
       </div>
     </div>
@@ -560,20 +707,15 @@
   <!-- CONFIRM MODAL -->
   <div class="modal-backdrop" id="confirmModal" hidden>
     <div class="modal modal-xs" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
-      <div class="modal-head">
-        <h2 id="confirmTitle">Start new project?</h2>
-      </div>
-      <div class="modal-body">
-        <p class="muted" id="confirmMessage">This clears the current timeline, clips, and imported media from this session.</p>
-      </div>
+      <div class="modal-head"><h2 id="confirmTitle">Confirm</h2></div>
+      <div class="modal-body"><p class="muted" id="confirmMessage"></p></div>
       <div class="modal-foot">
         <button id="confirmCancel" class="btn-secondary" type="button">Cancel</button>
-        <button id="confirmOk" class="btn-primary danger-bg" type="button">Clear project</button>
+        <button id="confirmOk" class="btn-primary danger-bg" type="button">Confirm</button>
       </div>
     </div>
   </div>
 
-  <!-- TOAST STACK -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <script type="module" src="./src/main.js"></script>
